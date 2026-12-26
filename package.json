@@ -10,6 +10,8 @@
     "preview": "vite preview --host localhost --port 4173 --strictPort",
     "test": "vitest run",
     "baseline": "node tools/bench/baseline.mjs",
+    "ocean:check": "node tools/bench/ocean.mjs",
+    "ocean:flow": "node tools/bench/flow.mjs",
     "test:browser": "node tools/bench/recovery.mjs"
   },
   "dependencies": {

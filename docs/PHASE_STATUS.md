@@ -1,3 +1,40 @@
+# Phase 01 — 26 December 2026
+
+Ocean prototype complete on the Phase 00 foundation. The default page renders the ocean. The original calibration and recovery tests now target `diagnostics.html`. Work stops here before Phase 02.
+
+## Visual record
+
+[Low surface at 0 s](phase-01/surface.png) · [High face at 3 s](phase-01/face.png) · [Drone at 3 s](phase-01/drone.png) · [Live canvas recording](phase-01/flow.mp4)
+
+The three Swell captures come from the browser at 1920 × 1080 with the controls hidden. The live silent MP4 came from the 1440 × 810 drawing buffer at normal speed. FFprobe decoded 1,666 H.264 frames in 30.202 seconds. The encoder uses variable frame times. These are separate from the performance runs.
+
+I reviewed the published [Leo video via AgentPlugins](https://agentplugins.pro/ai-games/claude-opus-5-6/big-wave-surfing/) and the [Wave Ride technical notes](https://github.com/StarKnightt/wave-ride#how-it-works). The comparison focused on the change from a dark trough to a large turquoise face, broken sun highlights and white streaks at the crest. The surfaces here are smoother than Leo's breaking water. Wave Ride describes a curved overhanging sheet and volumetric light integration. BLUEWATER currently uses a single-valued surface and an optical thickness approximation. Curl geometry, flying spray, props and gameplay are outside this phase. No reference assets or source were imported.
+
+Review of the low and drone shots and sampled frames of the recording showed continuous swells, no visible grid seams and glints aligned with the sky's sun. Iterations reduced blown-out sky highlights, replaced distant faceting with wavelength filtering, eased vertical camera clearance, and added short wind ripples and finer foam breakup. The surface camera holds its horizontal position and heading, rising only for water clearance. The drone position is an analytic function of the same clock.
+
+## Implementation and verification
+
+- One continuous mesh has 128 × 128 central cells at 0.5 m spacing and stretched outer strips, totaling 352 × 352 cells. The shader fades short wavelengths at distance to avoid undersampling. A 512 × 512 sky probe supplies reflection and background lighting. A second procedural mipmapped map supplies fine detail.
+- Eight seeded directional waves share amplitude, phase, direction, wavelength and deep-water angular frequency. The CPU sampler returns height, analytical normal, surface velocity, foam potential and steepness. The horizontal velocity estimates orbital motion. The vertical component is the exact time derivative. Visual ripples and foam do not displace the hull surface.
+- This phase evaluates the analytic solution directly at elapsed simulation seconds. No rigid-body integration is active. The future fixed simulation can evaluate the same function at each tick.
+- `pnpm test` passed 6 tests across 2 files. These cover finite values, unit normals, finite-difference derivatives, seeded reproducibility, time controls and Phase 00 diagnostics.
+- `pnpm build` passed strict type checking and built both pages. Vite flagged the shared Three.js chunk at 834.38 kB minified, 226.65 kB gzip.
+- `pnpm ocean:check` passed. Chrome reproduced identical PNG pixels while paused and after seeking back. It also switched presets and cameras. With WebGPU hidden on an isolated test page, the reduced WebGL2 path advanced on NVIDIA hardware at 1280 × 720.
+- The opt-in float readback reuses the TSL swell function and compares 5 positions at 5 times in both sea states. The 50 comparisons gave maximum absolute height error 0.00001644 m, maximum normal vector error 0.00000969 and maximum velocity vector error 0.00007430 m/s. This checks the analytic field before raster interpolation, distant filtering or fragment detail. There is no per-frame GPU readback in the demo.
+
+## Laptop measurements
+
+Chrome 159.0.8154.113 in a headed temporary profile on Windows, WebGPU enabled. The WebGPU device reported NVIDIA Lovelace and ANGLE reported GeForce RTX 3050 A Laptop GPU. Balanced used a 1920 × 1080 viewport, 1440 × 810 internal rendering and 0.75 scale. Measurements use foreground animation frame intervals after a two-second warmup with controls hidden. They include browser scheduling and presentation. GPU execution time, VRAM residency and AC power state were not measured.
+
+| Run | Intervals | Mean FPS | Median | p95 | p99 | Longest |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `pnpm ocean:flow` | 4,265 in 30.723 s | 138.82 | 6.9 ms | 7.1 ms | 7.4 ms | 770.8 ms |
+| `pnpm ocean:flow --time-only` | 4,315 in 30.001 s | 143.83 | 6.9 ms | 7.1 ms | 7.1 ms | 34.7 ms |
+
+Each run had one interval above 33.33 ms. The severe first-run stall did not recur. Its cause is unknown. These figures cover only the Swell surface view. The recording was a separate real-time run after the first measurement. Future gameplay performance remains unmeasured.
+
+---
+
 # Phase 00 — 26 December 2026
 
 Passed on the target laptop. Work stopped at the diagnostic baseline. The folder D:\MyProjects\BlueWater already existed with only 18 temporary PDF renders in tmp/pdfs. There was no project or parent Git repository. Git was initialized here and tmp/ stays ignored. All files are local.

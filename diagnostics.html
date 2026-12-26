@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#071c2b" />
+    <link rel="icon" href="data:," />
+    <title>BLUEWATER · Graphics diagnostics</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header>
+      <svg width="40" height="28" viewBox="0 0 40 28" aria-hidden="true">
+        <path fill="#59ded6" d="M1 18 39 1 28 15 13 18Z M4 22 28 19 21 25 9 25Z"/>
+      </svg>
+      <strong>BLUEWATER</strong>
+      <span>Phase 00</span>
+    </header>
+    <main>
+      <h1>Graphics diagnostics</h1>
+      <p>Keep this tab visible for a 2-second warmup and a 10-second sample.</p>
+      <section>
+        <div class="scope">
+          <canvas width="640" height="640" aria-label="GPU calibration sweep"></canvas>
+          <span class="north">N</span><span class="south">S</span>
+          <span class="east">E</span><span class="west">W</span>
+        </div>
+        <div class="readout">
+          <div role="status" id="status">Checking graphics…</div>
+          <progress max="10000" value="0" aria-label="Sample progress"></progress>
+          <dl>
+            <div><dt>Renderer</dt><dd id="api">—</dd></div>
+            <div><dt>Adapter</dt><dd id="name">—</dd></div>
+            <div><dt>Rendering</dt><dd id="acceleration">—</dd></div>
+            <div><dt>WebGPU</dt><dd id="webgpu">Checking</dd></div>
+          </dl>
+          <dl class="timing">
+            <div><dt>Frame rate</dt><dd id="fps">—</dd></div>
+            <div><dt>Median frame</dt><dd id="median">—</dd></div>
+            <div><dt>95th percentile</dt><dd id="p95">—</dd></div>
+            <div><dt>CPU submission · mean</dt><dd id="cpu">—</dd></div>
+          </dl>
+          <button type="button" id="restart">Restart check</button>
+        </div>
+      </section>
+      <footer><span>640 × 640 test canvas</span><span>Local session</span></footer>
+    </main>
+  </body>
+</html>

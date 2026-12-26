@@ -1,6 +1,6 @@
 # BLUEWATER
 
-Phase 00 is a local graphics diagnostic for the planned powerboat game. It draws a single Three.js TSL calibration sweep and measures foreground frame intervals. The ocean, gameplay and audio are future work.
+Phase 01 is an interactive ocean prototype. It opens on the low Swell view. The separate [Phase 00 diagnostics](http://localhost:5173/diagnostics.html) remain available for the calibration sweep and device checks.
 
 ## Run on Windows
 
@@ -11,25 +11,30 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [localhost:5173](http://localhost:5173/) in Chrome or Edge. Leave the tab visible for 12 seconds. A complete run stops the sweep and holds the result. **Run again** reloads the page with a new graphics context. A hidden tab discards an unfinished sample. If a graphics context is lost, **Retry graphics check** starts over.
+Open [localhost:5173](http://localhost:5173/) in Chrome or Edge. Choose Calm or Swell and switch between Surface and Drone with **C**. Space pauses and resumes when the canvas has focus. Scrub to freeze a moment. The speed control cycles through 1×, 2×, 0.25× and 0.5×. Press **H** to hide or restore the controls, or click the canvas to restore them.
+
+| Reproducible view | Local link |
+| --- | --- |
+| Low surface | [Swell at 0 s](http://localhost:5173/?paused&t=0&clean) |
+| High wave face | [Swell at 3 s](http://localhost:5173/?paused&t=3&clean) |
+| Drone wide | [Swell at 3 s from above](http://localhost:5173/?paused&t=3&view=drone&clean) |
+| Calm | [Calm at 0 s](http://localhost:5173/?paused&sea=calm&clean) |
 
 ## Verify
 
-Run these commands from a second terminal while the development server is active.
+Run these commands from a second terminal with the development server active. The browser checks open temporary Chrome profiles on a visible desktop. Leave the page in the foreground during timing and recording.
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm test` | Check timing, adapter classification and label cleanup in Vitest. |
-| `pnpm build` | Check strict types and build the local site into `dist/`. |
-| `pnpm baseline` | Run the installed Chrome and Edge sequentially with Playwright, print hardware evidence and frame statistics, and save screenshots under `test-results/`. |
-| `pnpm test:browser` | Exercise WebGPU device loss and WebGL2 fallback, context loss and retry in isolated Chrome pages. |
-
-Both browser checks use temporary profiles and require a visible desktop. The scripts close their own browser windows on exit. The target laptop check expects NVIDIA WebGPU and RTX 3050 A evidence. A different GPU or a browser hiding its model can render the page while leaving this specific check unconfirmed. No browser flags enable unsupported GPU features.
+| `pnpm test` | Check wave derivatives and determinism, frame statistics and adapter classification. |
+| `pnpm build` | Check strict types and build both local pages in `dist/`. |
+| `pnpm ocean:check` | Compare GPU floats to CPU samples, check repeatable pixels, refresh the three screenshots and exercise the WebGL2 path with WebGPU hidden. |
+| `pnpm ocean:flow` | Measure 30 seconds at Balanced resolution and capture a separate live 30-second MP4. |
+| `pnpm baseline` | Run the original 640 × 640 calibration on Chrome and Edge. |
+| `pnpm test:browser` | Exercise the calibration page's WebGPU and WebGL2 loss and recovery. |
 
 Use `pnpm preview` after building to serve the compiled site at [localhost:4173](http://localhost:4173/). Stop a local server with Ctrl+C.
 
 ## Project map
 
-- `src/core` contains timing and adapter classification. `src/render` contains the calibration draw. `src/main.ts` manages foreground sampling, failures and the UI in `index.html` and `src/ui`.
-- Module directories reserve space for input, ocean, boat, world, gameplay and audio. Asset, tool and test directories are organized by purpose.
-- [Technical specification](docs/TECH_SPEC.md) records the future game requirements. [Phase 00 record](docs/PHASE_STATUS.md) includes machine readings, commands, output and screenshots.
+The shared waves, procedural textures, TSL graph and grid live in `src/ocean`. The prototype entry point is `src/prototype.ts`. The clock and profiling code are in `src/core`. The earlier diagnostic entry point is `src/main.ts`. See the [technical specification](docs/TECH_SPEC.md) and [phase record](docs/PHASE_STATUS.md) for scope, timings and visual evidence.

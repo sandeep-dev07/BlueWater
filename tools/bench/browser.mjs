@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 
-export const url = 'http://localhost:5173/'
+export const oceanURL = 'http://localhost:5173/'
+export const url = oceanURL + 'diagnostics.html'
 
 export async function withBrowser(channel, check) {
   const browser = await chromium.launch({

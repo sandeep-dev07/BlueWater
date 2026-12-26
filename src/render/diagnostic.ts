@@ -4,7 +4,7 @@ import {
 import { abs, color, dot, fract, length, mix, smoothstep, uniform, uv } from 'three/tsl'
 import { classifyAdapter, cleanLabel } from '../core/adapter'
 
-function inspect(renderer: WebGPURenderer, fail: (message: string) => void) {
+export function inspect(renderer: WebGPURenderer, fail: (message: string) => void) {
   // Inspect the device that actually owns this canvas, even if Three fell back.
   const backend = renderer.backend
   if ('isWebGPUBackend' in backend && 'device' in backend) {

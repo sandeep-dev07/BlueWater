@@ -1,0 +1,64 @@
+export type Sea = 'calm' | 'swell'
+export interface WaveParams {
+  readonly amplitude: number
+  readonly wavelength: number
+  readonly direction: readonly [number, number]
+  readonly k: number
+  readonly omega: number
+  readonly phase: number
+  readonly sharpness: number
+}
+
+export const seed = 0xb10e
+export const energy = { calm: 0.145, swell: 1 }
+const tau = 2 * Math.PI
+
+// Direction from +Z, wavelength in metres, amplitude in metres, second harmonic.
+const spectrum = [
+  [27, 57, 2.40, 0.25], [12, 36, 1.05, 0.22], [43, 68, 0.81, 0.17],
+  [-32, 23, 0.42, 0.15], [80, 14.3, 0.23, 0.12], [18, 8.9, 0.16, 0.14],
+  [-55, 5.6, 0.085, 0.08], [57, 4.2, 0.065, 0.06],
+] as const
+
+export class WaveField {
+  readonly waves: readonly WaveParams[]
+  constructor(public sea: Sea = 'swell', state = seed) {
+    this.waves = spectrum.map(([degrees, wavelength, amplitude, sharpness], i) => {
+      const angle = degrees * tau / 360
+      const direction = [Math.sin(angle), Math.cos(angle)] as const
+      const k = tau / wavelength
+      const omega = Math.sqrt(9.81 * k)
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+      // The main bands converge near the low camera at t=3, then disperse.
+      const spread = i < 3 ? 0.85 : tau
+      const phase = 3 * omega + 16 * k * direction[1] + (state / 2 ** 32 - 0.5) * spread
+      return { amplitude, wavelength, k, omega, direction, phase, sharpness }
+    })
+  }
+
+  sample(x: number, z: number, t: number) {
+    let height = 0, dx = 0, dz = 0, vx = 0, vy = 0, vz = 0
+    const gain = energy[this.sea]
+    for (const wave of this.waves) {
+      const [u, v] = wave.direction
+      const p = (x * u + z * v) * wave.k + wave.phase - t * wave.omega
+      const a = wave.amplitude * gain
+      const c = Math.cos(p), s = Math.sin(p), q = wave.sharpness * gain
+      const h2 = q * (2 * c * c - 1)
+      const derivative = -a * s * (1 + 4 * q * c)
+      height += a * (c + h2)
+      dx += derivative * wave.k * u
+      dz += derivative * wave.k * v
+      // Surface orbital velocity approximation. Vertical velocity is dh/dt.
+      const along = a * wave.omega * (c + 2 * h2)
+      vx += along * u
+      vz += along * v
+      vy -= derivative * wave.omega
+    }
+    const steepness = Math.hypot(dx, dz)
+    const d = Math.hypot(1, steepness)
+    return { height, normal: { x: -dx / d, y: 1 / d, z: -dz / d },
+      velocity: { x: vx, y: vy, z: vz }, steepness,
+      foam: Math.max(0, Math.min(1, (height - 2.2) * 0.35)) }
+  }
+}
