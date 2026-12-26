@@ -1,0 +1,50 @@
+:root {
+  color-scheme: dark;
+  font: 16px/1.45 "Segoe UI Variable", "Segoe UI", sans-serif;
+  background: #071c2b;
+  color: #eefafa;
+  --muted: #a3bfcc;
+  --signal: #66e3d7;
+  --line: #234657;
+}
+
+* { box-sizing: border-box }
+body { margin: 0 auto; width: min(890px, 92%); padding-bottom: 1.5rem }
+header, footer, dl div { display: flex; align-items: center; gap: .8rem }
+header { padding: 1.15rem 0; border-bottom: 1px solid var(--line) }
+header strong { font-size: 1.15rem; font-style: italic; letter-spacing: .085em }
+header span { margin-left: auto; color: var(--muted) }
+h1 { margin: clamp(1rem, 5vh, 4rem) 0 .25rem; font-size: clamp(1.9rem, 4.2vw, 2.8rem); line-height: 1.12; letter-spacing: -.035em; font-weight: 600 }
+p { color: var(--muted); margin: .5rem 0 1.5rem }
+section { background: #0b2a3c; display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; border: 1px solid var(--line); border-radius: 14px; overflow: hidden }
+.scope { position: relative; background: #062537; display: grid; place-items: center; align-self: stretch }
+canvas { width: 91%; height: auto; aspect-ratio: 1; display: block }
+.scope span { position: absolute; color: var(--muted); font: 13px Consolas, monospace }
+.scope .north { top: 3%; color: var(--signal) }
+.south { bottom: 3% }
+.west { left: 4% }
+.east { right: 4% }
+.readout { padding: 1.5rem 1.8rem }
+#status { font-size: 1.18rem; color: var(--signal); font-weight: 600 }
+[data-state="failed"] #status { color: #ffc476 }
+progress { width: 100%; display: block; margin: .8rem 0 1rem; border: none; height: 3px; accent-color: var(--signal) }
+progress::-webkit-progress-bar { background: var(--line) }
+progress::-webkit-progress-value { background: var(--signal) }
+dl { margin: 0; font-size: .94rem }
+dl div, footer { justify-content: space-between }
+dl div { margin: .55rem 0 }
+dt, footer { color: var(--muted) }
+dd { text-align: right; margin: 0; max-width: 65%; overflow-wrap: anywhere }
+.timing { border-top: 1px solid var(--line); padding: .45rem 0 .7rem; margin-top: .9rem }
+.timing dd { font-variant-numeric: tabular-nums }
+#fps { color: var(--signal); font-size: 1.2rem; font-weight: 600 }
+button { background: transparent; border: 1px solid #598195; color: inherit; font: inherit; font-weight: 600; border-radius: 6px; padding: .6rem 1rem; width: 100%; cursor: pointer }
+button:hover { color: #062537; background: var(--signal) }
+button:focus-visible { outline: 3px solid #ffc476; outline-offset: 3px }
+footer { font-size: .84rem; padding: .9rem 0 }
+@media (max-width: 720px) {
+  section { grid-template-columns: 1fr }
+  canvas { width: min(82%, 26vh) }
+  .readout { padding: 1.2rem }
+  h1 { margin-top: 1.4rem }
+}

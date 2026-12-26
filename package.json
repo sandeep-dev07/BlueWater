@@ -1,0 +1,26 @@
+{
+  "name": "bluewater",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev": "vite --host localhost --port 5173 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host localhost --port 4173 --strictPort",
+    "test": "vitest run",
+    "baseline": "node tools/bench/baseline.mjs",
+    "test:browser": "node tools/bench/recovery.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.188.0",
+    "@webgpu/types": "0.1.74",
+    "playwright": "1.66.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
