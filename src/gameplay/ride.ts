@@ -1,4 +1,7 @@
-import { PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu'
+import { GPUTimer, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu'
+import { Spray } from '../ocean/Spray'
+import { SprayView } from '../ocean/SprayView'
+import { WakeTrail } from '../ocean/WakeTrail'
 import { FixedStep } from '../core/FixedStep'
 import { Helm } from '../input/Helm'
 import { WaveField, type Sea } from '../ocean/WaveField'
@@ -58,7 +61,20 @@ async function boot() {
   const camera=new PerspectiveCamera(56,1,.085,3000)
   renderer.shadowMap.enabled=quality!=='safe'
   const key=daylight(scene)
-  const ocean=makeOcean(scene,frame,quality,boat.root)
+  const wake=new WakeTrail(quality)
+  const spray=new Spray(quality)
+  const ocean=makeOcean(scene,frame,quality,boat.root,wake)
+  const particles=new SprayView(scene,spray,ocean.details)
+  const timer=benchmark&&query.has('effects')?new GPUTimer(renderer):null
+  let timerPending=false,draw=0,gpuTotal=0,gpuSamples=0,gpuPeak=0
+  function recordGpu(sample:{delta:number}|null) {
+    timerPending=false
+    if(sample && sample.delta>0) {
+      gpuTotal+=sample.delta
+      gpuSamples++
+      gpuPeak=Math.max(gpuPeak,sample.delta)
+    }
+  }
   boat.show(level,0)
   scene.add(boat.root)
   const resize=()=>{
@@ -79,6 +95,8 @@ async function boot() {
   }
   const reset=()=>{
     sim.reset()
+    wake.reset()
+    spray.reset()
     clock.reset()
     chase.reset()
     pause(false)
@@ -102,7 +120,12 @@ async function boot() {
     if(e.code==='KeyH'&&!e.repeat) document.body.classList.toggle('clean')
   })
   pause(query.has('paused') || document.hidden)
-  const tick=()=>sim.step(helm.input)
+  const tick=()=>{
+    sim.step(helm.input)
+    const stern=Math.max(sim.touches[8]!.depth,sim.touches[9]!.depth)
+    wake.step(s,stern/.1)
+    spray.step(sim)
+  }
   function gauges() {
     const knots=Math.round(Math.hypot(s.velocity.x,s.velocity.z)*1.94384)
     el('speed').textContent=String(knots)
@@ -139,8 +162,16 @@ async function boot() {
     key.target.position.copy(boat.root.position)
     key.position.copy(boat.root.position).addScaledVector(sun,9)
     chase.follow(camera,boat.root,frame,time,s.speed,Math.min(.07,dt))
+    wake.paint(time,boat.root.position.x,boat.root.position.z)
+    particles.draw(camera,time)
     ocean.update(camera,time,mix(a.gain,s.gain,u),mix(a.breaking,s.breaking,u))
+    const measure=timer && !timerPending && draw++%15===0
+    if(measure) timer.begin()
     renderer.render(scene,camera)
+    if(measure) {
+      timerPending=true
+      void timer.end().then(recordGpu)
+    }
     if(stopped) return
     if(!hud||now-hud>70) {
       gauges()
@@ -151,6 +182,10 @@ async function boot() {
       seconds:time,knots:s.speed*1.94384,throttle:s.throttle,steer:s.rudder,trim:s.trim,
       gear:s.reverse?'R':s.braking?'B':s.throttle>.03?'D':'N',wet:s.wet,air:s.airborne,launches:s.launches,landings:s.landings,
       health:s.health,sea:field.sea,steps:count,cpu,dropped:clock.dropped,draws:renderer.info.render.drawCalls,
+      wake:wake.count,particles:spray.count,visible:particles.visible,cap:spray.cap,bursts:spray.bursts,
+      impact:spray.peakImpact,lens:spray.lens(time),crest:spray.crestDrops,snaps:ocean.clipmap.recenters,
+      gpuTotal,gpuSamples,gpuPeak,memory:renderer.info.memory.total,geometries:renderer.info.memory.geometries,
+      textures:renderer.info.memory.textures,programs:renderer.info.memory.programs,
     })
     el('message').hidden=true
     document.body.dataset.state='ready'

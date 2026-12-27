@@ -1,0 +1,112 @@
+{
+  "browser": "159.0.8154.113",
+  "adapter": {
+    "api": "WebGPU",
+    "name": "nvidia lovelace",
+    "acceleration": "Hardware",
+    "webgpu": "Active"
+  },
+  "size": [
+    1440,
+    810
+  ],
+  "quality": "balanced",
+  "samples": [
+    {
+      "seconds": 10.198533333333334,
+      "usedSize": 17522600,
+      "backingStorageSize": 33416148,
+      "memory": 40394372,
+      "geometries": 92,
+      "textures": 12,
+      "programs": 22,
+      "snaps": 25,
+      "particles": 881,
+      "wake": 68
+    },
+    {
+      "seconds": 15.198733333333335,
+      "usedSize": 17517956,
+      "backingStorageSize": 33416148,
+      "memory": 40394372,
+      "geometries": 92,
+      "textures": 12,
+      "programs": 22,
+      "snaps": 36,
+      "particles": 268,
+      "wake": 86
+    },
+    {
+      "seconds": 20.215433333333333,
+      "usedSize": 17641044,
+      "backingStorageSize": 33416165,
+      "memory": 40394372,
+      "geometries": 92,
+      "textures": 12,
+      "programs": 22,
+      "snaps": 46,
+      "particles": 238,
+      "wake": 55
+    },
+    {
+      "seconds": 25.254366666666666,
+      "usedSize": 17601068,
+      "backingStorageSize": 33416155,
+      "memory": 40394372,
+      "geometries": 92,
+      "textures": 12,
+      "programs": 22,
+      "snaps": 61,
+      "particles": 1400,
+      "wake": 64
+    },
+    {
+      "seconds": 30.14336666666667,
+      "usedSize": 17475520,
+      "backingStorageSize": 33416155,
+      "memory": 40394372,
+      "geometries": 92,
+      "textures": 12,
+      "programs": 22,
+      "snaps": 74,
+      "particles": 137,
+      "wake": 76
+    },
+    {
+      "seconds": 35.16416666666667,
+      "usedSize": 17632452,
+      "backingStorageSize": 33416167,
+      "memory": 40394372,
+      "geometries": 92,
+      "textures": 12,
+      "programs": 22,
+      "snaps": 93,
+      "particles": 1191,
+      "wake": 77
+    },
+    {
+      "seconds": 40.14346666666667,
+      "usedSize": 17684376,
+      "backingStorageSize": 33416167,
+      "memory": 40394372,
+      "geometries": 92,
+      "textures": 12,
+      "programs": 22,
+      "snaps": 113,
+      "particles": 1314,
+      "wake": 125
+    },
+    {
+      "seconds": 45.13666666666666,
+      "usedSize": 17671920,
+      "backingStorageSize": 33416166,
+      "memory": 40394372,
+      "geometries": 92,
+      "textures": 12,
+      "programs": 22,
+      "snaps": 142,
+      "particles": 1514,
+      "wake": 124
+    }
+  ]
+}

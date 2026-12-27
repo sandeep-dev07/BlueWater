@@ -1,6 +1,6 @@
 # BLUEWATER
 
-Phase 04 opens on [S76 free ride](http://localhost:5173/) in Big Wave. The [Phase 03 inspector](http://localhost:5173/?boat), [Phase 02 breaker](http://localhost:5173/?sea=big), [Phase 01 Swell view](http://localhost:5173/?sea=swell&view=surface) and [Phase 00 diagnostics](http://localhost:5173/diagnostics.html) remain available.
+Phase 05 opens on [S76 free ride](http://localhost:5173/) in Big Wave with a curved wake, spray and impact foam. The [Phase 03 inspector](http://localhost:5173/?boat), [Phase 02 breaker](http://localhost:5173/?sea=big), [Phase 01 Swell view](http://localhost:5173/?sea=swell&view=surface) and [Phase 00 diagnostics](http://localhost:5173/diagnostics.html) remain available.
 
 ## Run on Windows
 
@@ -28,7 +28,9 @@ Start with Calm to learn the handling. Hold W to accelerate. In Big Wave, reset 
 | Esc | Pause or resume |
 | H | Toggle the display |
 
-Free ride uses Rapier 3D WASM at 120 Hz. See [Phase 04](docs/PHASE_STATUS.md) for tuning units and verification. The inspector remains available for checking parts and LOD.
+Free ride uses Rapier 3D WASM at 120 Hz. Try turning hard after five seconds of throttle in Calm to see the two wake arms follow the old course. Braking stops new prop wash. In Big Wave, hard landings briefly scatter water across the edges of the view. See the [phase record](docs/PHASE_STATUS.md) for tuning and verification.
+
+The default [Balanced ride](http://localhost:5173/?ride) allows 2,000 active spray particles. [Safe](http://localhost:5173/?ride&quality=safe) allows 800 and [High](http://localhost:5173/?ride&quality=high) allows 4,000. WebGL2 uses Safe.
 
 ## Inspect the S76
 
@@ -65,6 +67,10 @@ Run these commands from a second terminal with the development server active. Th
 | `pnpm boat:check` | Rebuild in memory, compare the GLB byte-for-byte, inspect camera views, exercise the rig and measure all three LODs. |
 | `pnpm ride:check` | Drive with keyboard events, check braking, reverse, pause, input clearing, reset, crest and landing, then profile a 20-second live run. |
 | `pnpm ride:check --fallback` | Exercise the same controls on the reduced WebGL2 renderer. |
+| `pnpm wake:check` | Measure 30 seconds of Big Wave at Balanced with GPU timestamps when supported. |
+| `pnpm wake:check --safe`, `--high` or `--fallback` | Time the other presets or WebGL2 on a ten-second Calm run under power. |
+| `pnpm wake:check --shots --record` | Capture acceleration, a diagonal carve and a landing. Write the local canvas video to `test-results/bluewater-ride.mp4`. |
+| `pnpm wake:check --retention` | Check renderer resources and post-collection heap samples separately from frame timing. |
 | `node tools/bench/boat.mjs --fallback` | Run a short WebGL2 boat check with WebGPU hidden and save captures to test-results/. |
 | `pnpm build` | Check strict types and build both local pages in `dist/`. |
 | `pnpm breaker:check` | Compare CPU and GPU results at three headings, inspect six grid shifts, test fades and refresh the three Phase 02 screenshots and checks.json. |

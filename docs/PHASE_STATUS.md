@@ -1,3 +1,47 @@
+# Phase 05 — 27 December 2026
+
+[Drive the S76](http://localhost:5173/) · [Calm acceleration](phase-05/acceleration.jpg) · [Diagonal carve](phase-05/carve.jpg) · [Landing](phase-05/landing.jpg)
+
+The steering, throttle, chase camera, Rapier body, force equations and fixed-step clock are unchanged. Each of the original ten hull probes now also reports the point on the surface, immersion, water rise, closing speed and sideways and forward water-relative speeds. These values feed the effects after the simulation step. They never apply forces.
+
+## Motion review
+
+I inspected the three captures and a 33.24-second, 1440 × 810 canvas recording. The recording uses keyboard input and two resets between scenarios. Generate it with `pnpm wake:check --shots --record`. The local MP4 stays in `test-results/bluewater-ride.mp4` outside Git.
+
+- In Calm the S76 accelerates from rest to about 35 knots in the first shot. Two broken lines of whitewater spread away from a narrower propeller stream. The trail keeps its earlier course during a hard turn.
+- In Big Wave a right turn from roughly 1.4 to 3.6 seconds brings the boat diagonally up the face. A curling crest can briefly pass between the chase camera and the stern. The contact mask keeps the nearer water out of the cockpit while retaining that foreground occlusion.
+- After the second reset the boat is airborne at 12.65 seconds. A hard landing at about 13.2 seconds creates a short fan of spray, churned foam and a few lens drops. Earlier versions had round clouds of mist, an overly solid white trail and a straight water edge across the bow. Breaking up the mist, separating the wash and projecting the mask onto the deck improved those shots.
+- In [Leo’s published surfing clip](https://agentplugins.pro/ai-games/claude-opus-5-6/big-wave-surfing/), spray forms a brighter, denser veil near the breaking lip and the board cuts a narrow streak across the face. BLUEWATER keeps the crest spray lighter for chase visibility. The larger powered hull produces a wider V and prop wash. The comparison is visual. No reference assets or code were used.
+
+## Water contact
+
+- [WakeTrail](../src/ocean/WakeTrail.ts) uses 192 preallocated stern samples at 30 Hz. Each stores position, heading, speed, throttle, energy and simulation time. Samples expire after 5.5 s. Braking and dry contact immediately stop new deposits. Eight additional slots preserve short landing disturbances even after the boat leaves the impact site.
+- Up to 60 times per simulation second the trail updates two channels in a reusable 80 m density map. Safe, Balanced and High use 320², 480² and 640² texels. Whole-metre shifts are exact multiples of the texel spacing. [Ocean shading](../src/ocean/Ocean.ts) reads density at the final displaced world position on the same triangles as the swells and curl. All foam follows those vertices, including the clipmap morph. The map holds no geometry or height. Reused ripple channels break up the edges, and the near-hull shadow and reflection remain local approximations.
+- [Spray](../src/ocean/Spray.ts) emits from wet contacts and from the moving steep crests, lip and whitewater. A landing burst follows new wet contacts for up to 0.32 s. Only impacts over 11 m/s can wet the lens, for at most 0.68 s. [SprayView](../src/ocean/SprayView.ts) evaluates gravity and wind drag at the interpolated simulation time. It culls distant, near-eye and off-camera drops and batches visible sprites in one instanced draw with depth fading. The particle pool, scratch samples, map and upload buffers are allocated once. No full-screen splash layer is drawn.
+
+## Verification on the RTX 3050 A laptop
+
+Chrome 159.0.8154.113 used a 1920 × 1080 viewport. The WebGPU adapter identified NVIDIA Lovelace hardware. The hardware WebGL2 run identified the RTX 3050 A directly. Balanced ran for 30 seconds on Big Wave. Safe, High and WebGL2 ran on Calm for ten seconds each. The rows describe separate runs, with no screenshots or video encoding inside the timing windows.
+
+| Profile | Render size | Peak active / cap | Mean FPS | p95 | Worst | Mean GPU | Dropped steps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Safe](phase-05/safe.json) | 1280 × 720 | 612 / 800 | 144.0 | 7.1 ms | 7.6 ms | 1.35 ms | 0 |
+| [Balanced](phase-05/balanced.json) | 1440 × 810 | 1,708 / 2,000 | 109.2 | 14.0 ms | 20.9 ms | 6.61 ms | 0 |
+| [High](phase-05/high.json) | 1920 × 1080 | 3,247 / 4,000 | 75.9 | 20.9 ms | 104.2 ms | 7.05 ms | 4 |
+| [WebGL2 Safe](phase-05/webgl.json) | 1280 × 720 | 647 / 800 | 140.3 | 7.1 ms | 76.7 ms | 2.82 ms | 1 |
+
+GPU time covers the full scene, sampled via Three.js GPUTimer about once every 15 frames after warm-up. The mean GPU cost and p95 frame intervals supported keeping the requested limits. The slowest High and WebGL2 frames exceeded the fixed-step catch-up cap. These short tests do not establish extended thermal performance.
+
+Balanced completed 3,600 simulation steps at 0.316 ms per step including effects updates. It logged 78 clipmap recenters, 12 launches, 12 landings and 11 impact bursts. The final frame used 135 draws. GPU timing used 190 samples. The renderer's memory counter measures tracked allocations and does not include all device or browser memory.
+
+`pnpm test --disableConsoleIntercept` passed 51 tests across six files. The [effects tests](../tests/unit/wake.test.ts) cover idle, throttle, braking, cornering, age, caps, reset, landing foam, lens decay, moving spray positions and matching world-space texels after recentering. Two simulations driven by the same input, one with effects and one without, yielded identical state snapshots every second over ten seconds. The Phase 04 ten-minute physics trace still completed 72,000 steps with 192 launches and 192 landings. `pnpm build` passed strict TypeScript and Vite with bundle size warnings for shared graphics and the Rapier-containing ride.
+
+The [retention check](phase-05/retention.json) measures eight post-collection samples spaced by five simulation seconds. Between the first and last samples the clipmap recentered 117 times. All samples reported 40,394,372 tracked bytes, 92 geometries, 12 textures and 22 programs. The JavaScript heap fluctuated by about 0.2 MiB and ended 149,320 bytes above its starting value. Backing storage changed by 18 bytes. There was no growth in tracked rendering resources over this interval. Browser instrumentation, the existing simulation and renderer still allocate temporary objects. A finite check cannot exclude all long-term leaks.
+
+`pnpm ocean:check` verified 75 swell samples and 84 folded surface samples against GPU readback, with maximum errors of 0.000018 m and 0.000595 m respectively. Both renderers advanced. `pnpm ride:check --fallback` passed the original acceleration, steering, boost, brake, reverse, pause, input clearing, reset and crest checks on WebGL2. Focus events in that test are synthetic.
+
+---
+
 # Phase 04 — 27 December 2026
 
 [Free ride](http://localhost:5173/) starts the S76 in Big Wave. [Calm](http://localhost:5173/?ride&sea=calm) is useful for steering practice. Hold W from reset to encounter a traveling crest. The boat is free to turn away. The chase camera follows the interpolated hull heading and samples water along its line of sight to clear waves behind the stern.

@@ -10,8 +10,10 @@ import { BreakingWave, type BreakerFrame } from './BreakingWave'
 import { breakerNode, clipmapPoint, distanceToCamera } from './breakerNode'
 import { OceanClipmap, type Quality } from './OceanClipmap'
 import { environment, ripples, sun } from './textures'
+import { wakeSpan, type WakeTrail } from './WakeTrail'
 
-export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality, boat: boolean | Object3D = false) {
+export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
+  boat: boolean | Object3D = false, wake?: WakeTrail) {
   const reduced = quality === 'safe'
   const clipmap = new OceanClipmap(quality)
   const time = uniform(0), gain = uniform(1), strength = uniform(0)
@@ -120,6 +122,29 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality, b
   const fog = exp(range.mul(-.00052)).oneMinus().max(smoothstep(510, 1370, range))
   const horizon = skyAt(vec3(view.x.negate(), .0001, view.z.negate()))
   let shaded = mix(water, litFoam, foam)
+  if(wake) {
+    // Sample on the final displaced triangles, including every LOD morph.
+    // Break the foam into long-lived eddies and short-lived bubble clusters.
+    const world=positionWorld.xz
+    const eddy=texture(details,world.mul(.084).sub(wind.mul(time.mul(.025))))
+    const strand=texture(details,world.mul(.34).add(eddy.rg.mul(.14)).add(wind.mul(time.mul(.047))))
+    const spray=texture(details,world.mul(1.31).sub(strand.rg.mul(.22)).sub(wind.mul(time.mul(.12))))
+    const warped=world.add(eddy.rg.sub(.5).mul(1.03)).add(strand.rg.sub(.5).mul(.86))
+    const coords=warped.sub(uniform(wake.origin)).div(wakeSpan)
+    const trail=texture(wake.map,coords).level(float(0))
+    const edge=abs(coords.sub(.5))
+    const visible=smoothstep(.405,.49,edge.x.max(edge.y)).oneMinus()
+      .mul(smoothstep(.25,.77,lip).oneMinus())
+    const thrust=trail.g.mul(visible), front=trail.r.mul(visible)
+    const gas=thrust.mul(.84).max(front.mul(.77))
+    const swirl=eddy.b.sub(.5).mul(1.23).add(strand.b.sub(.5).mul(1.52))
+      .add(spray.b.sub(.5).mul(1.67)).add(spray.a.sub(.5).mul(.54))
+    const lace=smoothstep(.31,.99,gas.add(swirl)).mul(smoothstep(.015,.43,gas))
+    const air=mix(color(0x075367),color(0x68c9c3),gas.add(swirl.mul(.8)).clamp())
+    const bright=mix(color(0x5693a6),color(0xfffef8),facing.add(.14).clamp())
+    const froth=bright.mul(spray.a.mul(.61).add(strand.b.mul(.37)).add(.53))
+    shaded=mix(mix(shaded,air,gas.mul(.78)),froth,lace.mul(.95))
+  }
   const origin=uniform(new Vector3()), axisX=uniform(new Vector3(1,0,0))
   const axisY=uniform(new Vector3(0,1,0)), axisZ=uniform(new Vector3(0,0,1))
   if (boat) {
@@ -127,10 +152,20 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality, b
     const delta=positionWorld.sub(origin)
     const local=vec3(dot(delta,axisX),dot(delta,axisY),dot(delta,axisZ))
     if (typeof boat==='object') {
-      // Keep the cockpit well dry below the coaming. Overtopping and the
-      // breaking lip remain visible above the gunwales.
-      const well=abs(local.x).sub(1.02).max(abs(local.z.sub(.595)).sub(1.73))
-      material.maskNode=well.max(abs(local.y.sub(.19)).sub(.28)).greaterThan(0)
+      // Taper the cutout with the S76 sheer. Extend the cockpit opening up
+      // through the consoles. Separate spray passes can still cross the rim.
+      // Intersect the viewing ray with the loaded deck. A tall wave can
+      // cover the bow from the chase view even outside the vertical well.
+      const rayUp=dot(view,axisY).max(.12)
+      const deckHeight=smoothstep(-3.8,-1.4,local.z).mul(-.36).add(.65)
+      const offset=local.y.sub(deckHeight).max(0).div(rayUp)
+      const projected=local.xz.sub(vec2(dot(view,axisX),dot(view,axisZ)).mul(offset))
+      const s=projected.y.add(4.46).div(7.1).clamp()
+      const beam=s.oneMinus().pow(6.1).oneMinus().mul(1.24).sub(s.pow(5).mul(.125))
+      const inside=abs(projected.x).sub(beam.sub(.075)).max(abs(projected.y.add(.91)).sub(3.45))
+      // Preserve occlusion by a separate crest passing between boat and eye.
+      material.maskNode=inside.max(offset.sub(3.5))
+        .max(local.y.negate().sub(.18)).greaterThan(0)
     }
     const station = local.z.add(3.68).div(6.32).clamp()
     const width = station.oneMinus().pow(4.2).oneMinus().mul(1.18).sub(station.pow(5).mul(.14))
@@ -146,7 +181,8 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality, b
     const falloff = smoothstep(.06,.85,band).oneMinus().mul(smoothstep(.05,1.02,edge).oneMinus())
     const reflection = mix(color(0x021629), color(0x6694a2), smoothstep(.25,.61,band))
     const near = typeof boat==='object' ? smoothstep(.56,1.48,abs(local.y)).oneMinus() : float(1)
-    shaded = mix(shaded,reflection,falloff.mul(.52).mul(near)).mul(shade.mul(-.32).mul(near).add(1))
+    const contact=typeof boat==='object'? .43:.32
+    shaded = mix(shaded,reflection,falloff.mul(.52).mul(near)).mul(shade.mul(-contact).mul(near).add(1))
   }
   material.colorNode = mix(shaded, horizon, fog)
   const ocean = new Mesh(clipmap.rings, material)
@@ -165,5 +201,5 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality, b
     }
     clipmap.follow(camera.position.x, camera.position.z)
   }
-  return { clipmap, update }
+  return { clipmap, update, details }
 }

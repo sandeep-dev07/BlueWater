@@ -20,6 +20,10 @@ const spectrum = [
   [-55, 5.6, 0.085, 0.08], [57, 4.2, 0.065, 0.06],
 ] as const
 
+export function waveSample() {
+  return {height:0,normal:{x:0,y:1,z:0},velocity:{x:0,y:0,z:0},steepness:0,foam:0}
+}
+
 export class WaveField {
   readonly waves: readonly WaveParams[]
   gain: number
@@ -61,7 +65,7 @@ export class WaveField {
     this.breaking = this.fromBreak * (1 - w) + Number(this.sea === 'big') * w
   }
 
-  sample(x: number, z: number, t: number) {
+  sample(x: number, z: number, t: number, out=waveSample()) {
     let height = 0, dx = 0, dz = 0, vx = 0, vy = 0, vz = 0
     const gain = this.gain
     for (const wave of this.waves) {
@@ -82,8 +86,15 @@ export class WaveField {
     }
     const steepness = Math.hypot(dx, dz)
     const d = Math.hypot(1, steepness)
-    return { height, normal: { x: -dx / d, y: 1 / d, z: -dz / d },
-      velocity: { x: vx, y: vy, z: vz }, steepness,
-      foam: Math.max(0, Math.min(1, (height - 2.2) * 0.35)) }
+    out.height=height
+    out.normal.x=-dx/d
+    out.normal.y=1/d
+    out.normal.z=-dz/d
+    out.velocity.x=vx
+    out.velocity.y=vy
+    out.velocity.z=vz
+    out.steepness=steepness
+    out.foam=Math.max(0, Math.min(1, (height - 2.2) * 0.35))
+    return out
   }
 }

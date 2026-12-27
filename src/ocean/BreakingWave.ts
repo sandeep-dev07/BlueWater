@@ -2,7 +2,7 @@ import {
   DataTexture, DataUtils, HalfFloatType, LinearFilter, Mesh, RGBAFormat,
   type BufferGeometry, type MeshBasicNodeMaterial,
 } from 'three/webgpu'
-import type { WaveField } from './WaveField'
+import {waveSample, type WaveField} from './WaveField'
 
 // Material coordinate, forward position, lift above the swell, and the two
 // tangents. The horizontal tangent changes sign twice around the lip.
@@ -35,11 +35,15 @@ for (let i = 0, j = 0; i <= intervals; i++) {
   half.set([x - q, y, dx - 1, dy].map(DataUtils.toHalfFloat), i * 4)
 }
 const values = Float32Array.from(half, DataUtils.fromHalfFloat)
-export function section(q: number) {
+export function section(q: number, out={push:0,lift:0,pushSlope:0,liftSlope:0}) {
   const i = Math.max(0, Math.min(intervals, (q + 32) * intervals / 64))
   const a = Math.min(intervals - 1, Math.floor(i)), t = i - a
-  const read = (k: number) => values[a * 4 + k]! * (1 - t) + values[a * 4 + 4 + k]! * t
-  return { push: read(0), lift: read(1), pushSlope: read(2), liftSlope: read(3) }
+  const k=a*4
+  out.push=values[k]!*(1-t)+values[k+4]!*t
+  out.lift=values[k+1]!*(1-t)+values[k+5]!*t
+  out.pushSlope=values[k+2]!*(1-t)+values[k+6]!*t
+  out.liftSlope=values[k+3]!*(1-t)+values[k+7]!*t
+  return out
 }
 
 export const period = 171
@@ -56,6 +60,10 @@ function sheetY(q: number, base: number, weight: number, lift: number) {
   const blend = smooth(-28, -4, q) - smooth(17, 32, q)
   const hook = hookDepth * smooth(.79, .98, weight) * Math.exp(-((q - 4.9) ** 2))
   return base * (1 - attenuation * weight * blend) + lift * weight - hook
+}
+
+export function spraySource() {
+  return {x:0,y:0,z:0,crest:0,weight:0,shape:section(0),water:waveSample()}
 }
 
 export class BreakerFrame {
@@ -78,14 +86,16 @@ export class BreakerFrame {
     return { x: this.fz * s + this.fx * forward, z: -this.fx * s + this.fz * forward }
   }
 
-  axis(s: number, t: number, train = 0) {
+  axis(s: number, t: number, train = 0, out={crest:0,weight:0}) {
     const a = s * .11 - t * .83 + train * 1.7
     const b = s * .169 + t * 1.25 + train
     const u = Math.max(0, Math.min(1, (Math.abs(s) - core) / (width - core)))
     const taper = 1 - u * u * (3 - 2 * u)
     const crest = this.travel(t) + train * period - .0024 * s * s + 1.44 * Math.sin(a)
     const weight = taper * this.field.breaking * (.875 + .11 * Math.cos(b) + .014 * Math.sin(4*b))
-    return { crest, weight }
+    out.crest=crest
+    out.weight=weight
+    return out
   }
 
   // q parameterizes the sheet, not the world-space distance to the wave.
@@ -95,6 +105,18 @@ export class BreakerFrame {
     const { x, z } = this.world(s, crest + q + weight * shape.push)
     const base = this.field.sample(x,z,t).height
     return { x, z, y: sheetY(q, base, weight, shape.lift) }
+  }
+
+  // Spray uses material coordinates on the lip itself, including the
+  // inverted section. Reuse the caller's storage for every candidate.
+  sprayPoint(s:number,q:number,t:number,train:number,out:ReturnType<typeof spraySource>) {
+    this.axis(s,t,train,out)
+    const p=section(q,out.shape)
+    const along=out.crest+q+out.weight*p.push
+    out.x=this.fz*s+this.fx*along
+    out.z=-this.fx*s+this.fz*along
+    this.field.sample(out.x,out.z,t,out.water)
+    out.y=sheetY(q,out.water.height,out.weight,p.lift)
   }
 
   // Invert the horizontal displacement on a rising branch of the actual

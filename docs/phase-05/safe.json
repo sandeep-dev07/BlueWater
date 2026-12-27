@@ -1,0 +1,37 @@
+{
+  "browser": "159.0.8154.113",
+  "adapter": {
+    "api": "WebGPU",
+    "name": "nvidia lovelace",
+    "acceleration": "Hardware",
+    "webgpu": "Active"
+  },
+  "size": [
+    1280,
+    720
+  ],
+  "quality": "safe",
+  "timing": {
+    "ms": 10000.2,
+    "frames": 1440,
+    "fps": 143.99712005759883,
+    "median": 6.900000000001455,
+    "p95": 7.100000000000364,
+    "worst": 7.599999999998545,
+    "gpuSamples": 90,
+    "gpuMeanMs": 1.3471288888889326,
+    "ticks": 1200,
+    "dropped": 0,
+    "msPerTick": 0.2981666651368141,
+    "peak": 612,
+    "seen": 500,
+    "maxWake": 166,
+    "cap": 800,
+    "draws": 73,
+    "memory": 28493395,
+    "snaps": 61,
+    "launches": 0,
+    "landings": 0,
+    "bursts": 0
+  }
+}

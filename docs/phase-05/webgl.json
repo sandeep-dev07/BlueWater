@@ -1,0 +1,37 @@
+{
+  "browser": "159.0.8154.113",
+  "adapter": {
+    "api": "WebGL2",
+    "name": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 A Laptop GPU Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "acceleration": "Hardware",
+    "webgpu": "Unavailable"
+  },
+  "size": [
+    1280,
+    720
+  ],
+  "quality": "safe",
+  "timing": {
+    "ms": 10000.2,
+    "frames": 1403,
+    "fps": 140.29719405611885,
+    "median": 6.900000000001455,
+    "p95": 7.099999999998545,
+    "worst": 76.70000000000073,
+    "gpuSamples": 89,
+    "gpuMeanMs": 2.8182896179775394,
+    "ticks": 1199,
+    "dropped": 1,
+    "msPerTick": 0.34061717917463796,
+    "peak": 647,
+    "seen": 488,
+    "maxWake": 166,
+    "cap": 800,
+    "draws": 74,
+    "memory": 28493607,
+    "snaps": 106,
+    "launches": 1,
+    "landings": 1,
+    "bursts": 0
+  }
+}

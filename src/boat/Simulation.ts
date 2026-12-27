@@ -25,6 +25,9 @@ function hullCollider() {
 }
 
 export class Simulation {
+  // Expose the existing force probes to effects without resampling water or
+  // feeding visual parameters back into the integrator.
+  readonly touches=contacts.map(()=>({x:0,y:0,z:0,depth:0,closing:0,speed:0,slip:0,rise:0}))
   readonly world=new RAPIER.World({x:0,y:-c.gravity,z:0})
   readonly body:RAPIER.RigidBody
   readonly previous=new BoatState()
@@ -70,6 +73,7 @@ export class Simulation {
     this.body.resetForces(true)
     this.body.resetTorques(true)
     this.neutral=0
+    for(const hit of this.touches) hit.depth=0
     this.state.copy(new BoatState())
     this.read()
     this.previous.copy(this.state)
@@ -130,7 +134,8 @@ export class Simulation {
     this.torque.set(0,0,0)
     let wet=0, closing=0, lip=0, wash=0
     const {forward,right,up,lever,point,velocity,push}=this
-    for (const probe of contacts) {
+    for (let index=0;index<contacts.length;index++) {
+      const probe=contacts[index]!
       const {x,y,z,area,share}=probe
       lever.set(x,y,z).applyQuaternion(s.rotation)
       point.copy(s.position).add(lever)
@@ -139,6 +144,8 @@ export class Simulation {
       lip=Math.max(lip,hazard.lip)
       wash=Math.max(wash,hazard.whitewater)
       const depth=water.height-point.y
+      const hit=this.touches[index]!
+      hit.depth=depth
       if(depth<=0) continue
       const fraction=share*saturate(depth/.105)
       wet+=fraction
@@ -154,6 +161,13 @@ export class Simulation {
       velocity.y=0
       velocity.z-=water.velocity.z
       const axial=velocity.dot(forward), lateral=velocity.dot(right)
+      hit.x=point.x
+      hit.y=water.height
+      hit.z=point.z
+      hit.closing=Math.max(0,-vn)
+      hit.speed=axial
+      hit.slip=lateral
+      hit.rise=water.velocity.y
       const lift=pressure(depth,area,share,vn,axial,s.trim,z,input.brace)
       const dragF=drag(axial,false,s.braking || (input.gas && axial<0))*fraction*c.mass
       const dragS=drag(lateral,true,false)*fraction*c.mass
