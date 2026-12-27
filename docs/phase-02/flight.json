@@ -1,0 +1,91 @@
+{
+  "browser": "159.0.8154.113",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 A Laptop GPU Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.1780)",
+  "adapter": {
+    "api": "WebGPU",
+    "name": "nvidia lovelace",
+    "acceleration": "Hardware",
+    "webgpu": "Active"
+  },
+  "size": [
+    1440,
+    810
+  ],
+  "before": {
+    "usedSize": 7452916,
+    "backingStorageSize": 19006634
+  },
+  "after": {
+    "usedSize": 7606276,
+    "backingStorageSize": 19006634
+  },
+  "stats": {
+    "durationMs": 90001.5,
+    "count": 12908,
+    "fps": 143.4198318916907,
+    "median": 6.900000095367432,
+    "p95": 7.099999904632568,
+    "p99": 7.099999904632568,
+    "worst": 41.79999923706055,
+    "over33": 2,
+    "hitches": [
+      {
+        "endMs": 26347.900184631348,
+        "interval": 41.79999923706055
+      },
+      {
+        "endMs": 52320.30036497116,
+        "interval": 34.70000076293945
+      }
+    ],
+    "snapshots": 179,
+    "distance": 1321.7952292378648,
+    "recenters": 410,
+    "minMemory": 21435638,
+    "maxMemory": 21435638,
+    "maxCPU": 1.4454166625936826,
+    "changed": false,
+    "first": {
+      "fps": 143.99711904415062,
+      "p95": 7.099999904632568,
+      "cpu": 0.7229166612029075,
+      "quality": "balanced",
+      "triangles": 201728,
+      "snaps": 19,
+      "time": 5.875199999999977,
+      "draws": 4,
+      "memory": 21435638,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "gain": 1.14,
+      "strength": 1,
+      "position": [
+        -20.077258330391242,
+        17.022426876412695,
+        29.93790613527872
+      ]
+    },
+    "last": {
+      "fps": 143.99711904415062,
+      "p95": 7.099999904632568,
+      "cpu": 0.6762500022848447,
+      "quality": "balanced",
+      "triangles": 201728,
+      "snaps": 429,
+      "time": 95.95989999999408,
+      "draws": 4,
+      "memory": 21435638,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "gain": 1.14,
+      "strength": 1,
+      "position": [
+        378.4518040531391,
+        28.601879575589837,
+        737.1771300580806
+      ]
+    }
+  }
+}

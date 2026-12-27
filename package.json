@@ -12,6 +12,8 @@
     "baseline": "node tools/bench/baseline.mjs",
     "ocean:check": "node tools/bench/ocean.mjs",
     "ocean:flow": "node tools/bench/flow.mjs",
+    "breaker:check": "node tools/bench/breaker.mjs",
+    "breaker:flight": "node tools/bench/flight.mjs",
     "test:browser": "node tools/bench/recovery.mjs"
   },
   "dependencies": {

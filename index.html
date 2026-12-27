@@ -14,18 +14,20 @@
       <path d="M1 18 39 1 28 15 13 18Z M4 22 28 19 21 25 9 25Z"/>
     </svg>
     <strong>BLUEWATER</strong>
-    <output id="stats"></output>
+    <button id="stats" title="Toggle profiler (P)" aria-label="Toggle profiler"></button>
     <button id="full" title="Fullscreen" aria-label="Toggle fullscreen">
       <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg>
     </button>
   </header>
+  <pre hidden id="profile"></pre>
   <div id="message" role="status">Preparing ocean…</div>
   <nav aria-label="Ocean controls">
     <div role="group" aria-label="Sea state">
       <button id="calm">Calm</button>
       <button id="swell">Swell</button>
+      <button id="big">Big Wave</button>
     </div>
-    <button id="camera" title="Switch between surface and drone (C)">
+    <button id="camera" title="Cycle camera views (C)">
       <svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>
       <span>Surface</span>
     </button>

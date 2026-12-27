@@ -1,4 +1,4 @@
-export type Sea = 'calm' | 'swell'
+export type Sea = 'calm' | 'swell' | 'big'
 export interface WaveParams {
   readonly amplitude: number
   readonly wavelength: number
@@ -10,7 +10,7 @@ export interface WaveParams {
 }
 
 export const seed = 0xb10e
-export const energy = { calm: 0.145, swell: 1 }
+export const energy = { calm: 0.145, swell: 1, big: 1.14 }
 const tau = 2 * Math.PI
 
 // Direction from +Z, wavelength in metres, amplitude in metres, second harmonic.
@@ -22,7 +22,14 @@ const spectrum = [
 
 export class WaveField {
   readonly waves: readonly WaveParams[]
+  gain: number
+  breaking: number
+  private fromGain = 0
+  private fromBreak = 0
+  private elapsed = 4
   constructor(public sea: Sea = 'swell', state = seed) {
+    this.gain = energy[sea]
+    this.breaking = Number(sea === 'big')
     this.waves = spectrum.map(([degrees, wavelength, amplitude, sharpness], i) => {
       const angle = degrees * tau / 360
       const direction = [Math.sin(angle), Math.cos(angle)] as const
@@ -36,9 +43,27 @@ export class WaveField {
     })
   }
 
+  transition(sea: Sea) {
+    if (sea === this.sea) return
+    this.fromGain = this.gain
+    this.fromBreak = this.breaking
+    this.sea = sea
+    this.elapsed = 0
+  }
+
+  // Never alter frequency or phase on a sea change, including an interrupted fade.
+  advanceSea(dt: number) {
+    if (this.elapsed >= 4) return
+    this.elapsed = Math.min(4, this.elapsed + dt)
+    const u = this.elapsed / 4
+    const w = u * u * (3 - 2 * u)
+    this.gain = this.fromGain * (1 - w) + energy[this.sea] * w
+    this.breaking = this.fromBreak * (1 - w) + Number(this.sea === 'big') * w
+  }
+
   sample(x: number, z: number, t: number) {
     let height = 0, dx = 0, dz = 0, vx = 0, vy = 0, vz = 0
-    const gain = energy[this.sea]
+    const gain = this.gain
     for (const wave of this.waves) {
       const [u, v] = wave.direction
       const p = (x * u + z * v) * wave.k + wave.phase - t * wave.omega

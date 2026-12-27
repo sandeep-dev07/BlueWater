@@ -1,3 +1,61 @@
+# Phase 02 — 27 December 2026
+
+Completed the clipmap and traveling breaker on top of Phase 01. Open [Big Wave](http://localhost:5173/) or the [repeatable flight](http://localhost:5173/?sea=big&view=fly). **C** cycles cameras and **P** displays a rolling 240-frame profiler. The [original Swell camera](http://localhost:5173/?sea=swell&view=surface) remains available. Work stops before the boat and gameplay.
+
+## View comparison
+
+These browser captures show the same wave at 3 s, heading 27°, Balanced, with the controls hidden.
+
+| View | What to look for |
+| --- | --- |
+| [Rising wall](phase-02/wall.png) | A steep green-blue face, broken highlights, a brighter thin lip and whitewater at the foot. |
+| [Crest edge](phase-02/edge.png) | The sheet curves back under the lip, leaving a visible air gap and an open shoulder. |
+| [Behind the wave](phase-02/behind.png) | The long back of the swell rounds into the crest and blends into the surrounding sea without a separate patch edge. |
+
+No exposed grid gaps, hard ring boundaries or obvious texture repeats were visible in these shots. I also checked the wall at −65° and 118°. The two low cameras now account for crossing swells. Edge follows the bend in the crest and pulls forward as the curl opens during a preset change.
+
+## Surface and contact model
+
+- The original eight-component spectrum, deep-water frequencies and seed `0xb10e` remain in `WaveField`. Calm, Swell and Big Wave gains are 0.145, 1 and 1.14. A four-second cubic fade changes gain and curl strength without restarting the phase or moving the crest origin. A preset change also completes while simulation time is paused.
+- `OceanClipmap` builds the indexed centre and surrounding bands once. Their common origin snaps to the coarsest world lattice. Odd vertices morph onto matching coarse samples between 68% and 91% of each level's half-width. The last band stretches to 1,650 m per side from the centre, beyond full horizon fog. Each 90-second flight stayed within roughly 1 km of the origin. World rebasing was unnecessary for the tested routes. Precision at very large world coordinates remains untested.
+- `BreakingWave` folds the central mesh using animated Hermite cross-sections along a traveling crest. Its continuation shares the ring vertex program. The section returns to zero offset and slope at both ends and tapers across the shoulder. The horizontal fold fades from 38 to 85 m from the camera. The extra lift fades from 92 to 235 m. The horizontal tangent reverses twice. Parametric tangents give normals on the underside. Estimated optical thickness and viewing angle control green transmission. Foam moves with the wave. No FFT or full fluid solver is required.
+- Use `WaveField.sample(x,z,t)` for the major swells, `BreakerFrame.point(s,q,t,train)` for the local folded sheet in the full-detail zone and `BreakerFrame.hazards(x,y,z,t)` for independent lip and whitewater weights. The folded sheet can have several heights at the same horizontal location. The hazard weights approximate contact volumes. Hull forces and collision response are outside this phase.
+
+## Quality budgets
+
+Each level count includes the inner surface. Caps apply to ocean triangles. These resolutions are the maxima at a 1920 × 1080 viewport. WebGL2 selects Safe.
+
+| Quality | Internal resolution | Levels | Near cell | Snap | Triangles | Cap |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Safe | 1280 × 720 | 3 | 0.625 m | 2.5 m | 88,832 | 100,000 |
+| Balanced | 1440 × 810 | 4 | 0.5 m | 4 m | 201,728 | 210,000 |
+| High | 1920 × 1080 | 4 | 0.375 m | 3 m | 325,760 | 335,000 |
+
+## Verification
+
+- `pnpm test` passed 17 tests in 3 files. Coverage includes matching boundaries on all sides, reuse across 1,001 camera positions per quality, seed determinism, join slopes, overhang and hazard separation, interrupted fades, camera clearance and forward motion.
+- `pnpm build` passed strict TypeScript and Vite. The shared Three.js chunk still triggers a size warning at 835.82 kB minified, 227.29 kB gzip.
+- `pnpm ocean:check` matched paused and seek-back pixels and verified the Swell, Calm and camera controls. With WebGPU hidden, the Big Wave scene advanced through hardware WebGL2 at 1280 × 720.
+- `pnpm breaker:check` exercised −65° on Safe, 118° on High and 27° on Balanced and verified both preset transitions. Each run compared 75 major swell samples across three presets and 84 folded points at four times through 91 s. The worst absolute height difference was 0.000018 m. Maximum vector errors were 0.000011 for normals, 0.0000871 m/s for velocity and 0.000595 m for folded positions. The comparison uses the shared analytic functions before raster interpolation, distant filtering and fragment detail. Floating-point results agree within tolerance.
+- The same check located six actual grid shifts along the flight and compared the frames immediately before and after each at 640 × 360. The largest mean absolute green-channel change was 0.0142 out of 255. No sampled pixel changed by more than 20 levels. This tests representative shifts, with all ring joins checked separately in geometry tests. [Sampling and shift data](phase-02/checks.json)
+
+## Laptop flight results
+
+`pnpm breaker:flight` ran twice on 26 December in foreground Chrome 159.0.8154.113 on Windows. WebGPU reported NVIDIA Lovelace hardware and ANGLE identified the GeForce RTX 3050 A Laptop GPU. Both runs used Big Wave, Balanced at 0.75 scale, a 1920 × 1080 viewport and a 1440 × 810 buffer. The scripted camera varies altitude, bearing and distance, crossing the traveling crest from both sides. Each measurement followed six seconds of warm-up. Traveled distances and shifts come from periodic samples.
+
+| Flight | Duration | Travel | Shifts | Frames/s | Median | p95 / p99 | Longest | Over 33.33 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Initial](phase-02/flight-initial.json) | 90.001 s | 1,312 m | 406 | 143.42 | 6.9 ms | 7.1 / 7.1 ms | 187.8 ms | 3 |
+| [Final](phase-02/flight.json) | 90.002 s | 1,322 m | 410 | 143.42 | 6.9 ms | 7.1 / 7.1 ms | 41.8 ms | 2 |
+
+Both runs passed the Balanced thresholds of at least 45 FPS and p95 at most 22.2 ms. There was no sustained slowdown. The initial long hitch did not recur and its cause is unknown. The final run had isolated 41.8 and 34.7 ms intervals at 26.35 and 52.32 s. These are presentation intervals including browser scheduling. The highest sampled rolling mean CPU time in the final run was 1.45 ms. GPU execution time and physical VRAM residency were not measured.
+
+The final run held four draw calls, four geometries, five textures, six programs and 21,435,638 tracked bytes (20.44 MiB) across 179 samples. After forced collection at the endpoints, JavaScript heap use was 153,360 bytes higher and backing storage was unchanged.
+
+A separate [three-minute retention run](phase-02/retention.json) on 27 December used `pnpm breaker:flight --retention`. It forced garbage collection before each of 13 samples about 15 seconds apart. Across 860 grid shifts, renderer counts, tracked graphics bytes and backing storage stayed fixed. The JavaScript heap rose from 7,458,612 to 7,613,644 bytes in the first 90 seconds, then fluctuated and finished at 7,694,368 bytes (+230 KiB overall). No growing clipmap or graphics allocation was observed. The cause of the small heap increase is unresolved, so long-term JavaScript heap stability remains unverified.
+
+---
+
 # Phase 01 — 26 December 2026
 
 Ocean prototype complete on the Phase 00 foundation. The default page renders the ocean. The original calibration and recovery tests now target `diagnostics.html`. Work stops here before Phase 02.

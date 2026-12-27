@@ -1,0 +1,81 @@
+{
+  "browser": "159.0.8154.113",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 A Laptop GPU Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.1780)",
+  "adapter": {
+    "api": "WebGPU",
+    "name": "nvidia lovelace",
+    "acceleration": "Hardware",
+    "webgpu": "Active"
+  },
+  "size": [
+    1440,
+    810
+  ],
+  "before": {
+    "usedSize": 7455984,
+    "backingStorageSize": 19005044
+  },
+  "after": {
+    "usedSize": 7619424,
+    "backingStorageSize": 19005063
+  },
+  "stats": {
+    "durationMs": 90001.3,
+    "count": 12908,
+    "fps": 143.4201505978247,
+    "median": 6.900000095367432,
+    "p95": 7.099999904632568,
+    "p99": 7.099999904632568,
+    "worst": 187.8000030517578,
+    "over33": 3,
+    "snapshots": 178,
+    "distance": 1312.0903248962723,
+    "recenters": 406,
+    "minMemory": 21435765,
+    "maxMemory": 21435765,
+    "maxCPU": 1.3670833359162013,
+    "changed": false,
+    "first": {
+      "fps": 143.99711896175646,
+      "p95": 7.099999904632568,
+      "cpu": 0.7141666640837987,
+      "quality": "balanced",
+      "triangles": 201728,
+      "snaps": 19,
+      "time": 5.875099999999975,
+      "draws": 4,
+      "memory": 21435765,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "gain": 1.14,
+      "strength": 1,
+      "position": [
+        -20.077824666576955,
+        17.022453835324946,
+        29.938142197723927
+      ]
+    },
+    "last": {
+      "fps": 143.99711904415062,
+      "p95": 7.099999904632568,
+      "cpu": 0.7008333345254262,
+      "quality": "balanced",
+      "triangles": 201728,
+      "snaps": 425,
+      "time": 94.55709999999404,
+      "draws": 4,
+      "memory": 21435765,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "gain": 1.14,
+      "strength": 1,
+      "position": [
+        369.2946053992141,
+        25.744062000475118,
+        737.1587474228356
+      ]
+    }
+  }
+}

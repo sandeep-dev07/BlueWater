@@ -1,6 +1,6 @@
 # BLUEWATER
 
-Phase 01 is an interactive ocean prototype. It opens on the low Swell view. The separate [Phase 00 diagnostics](http://localhost:5173/diagnostics.html) remain available for the calibration sweep and device checks.
+Phase 02 opens on the face of a traveling breaker. The [Phase 01 Swell view](http://localhost:5173/?sea=swell&view=surface) and [Phase 00 diagnostics](http://localhost:5173/diagnostics.html) remain available.
 
 ## Run on Windows
 
@@ -11,13 +11,19 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [localhost:5173](http://localhost:5173/) in Chrome or Edge. Choose Calm or Swell and switch between Surface and Drone with **C**. Space pauses and resumes when the canvas has focus. Scrub to freeze a moment. The speed control cycles through 1×, 2×, 0.25× and 0.5×. Press **H** to hide or restore the controls, or click the canvas to restore them.
+Open [localhost:5173](http://localhost:5173/) in Chrome or Edge. Choose Calm, Swell or Big Wave. Each change takes four seconds. Press **C** to cycle through Surface, Drone, Wall, Edge, Behind and Fly. Fly follows a repeatable camera path across the crest. **P** toggles the profiler. Space pauses and resumes when the canvas has focus. Scrub to freeze a moment. The speed control cycles through 1×, 2×, 0.25× and 0.5×. Press **H** to hide or restore the controls, or click the canvas to restore them.
+
+The default quality is Balanced. Use [Safe](http://localhost:5173/?quality=safe) or [High](http://localhost:5173/?quality=high) to change the resolution and mesh budgets. WebGL2 always uses Safe. The optional `heading` parameter sets the breaker direction in degrees from +Z toward +X.
 
 | Reproducible view | Local link |
 | --- | --- |
-| Low surface | [Swell at 0 s](http://localhost:5173/?paused&t=0&clean) |
-| High wave face | [Swell at 3 s](http://localhost:5173/?paused&t=3&clean) |
-| Drone wide | [Swell at 3 s from above](http://localhost:5173/?paused&t=3&view=drone&clean) |
+| Rising wall | [Big Wave at 3 s](http://localhost:5173/?sea=big&view=wall&paused&t=3&clean) |
+| Crest edge | [Big Wave at 3 s](http://localhost:5173/?sea=big&view=edge&paused&t=3&clean) |
+| Behind the wave | [Big Wave at 3 s](http://localhost:5173/?sea=big&view=behind&paused&t=3&clean) |
+| Flythrough | [Follow the moving breaker](http://localhost:5173/?sea=big&view=fly) |
+| Low surface | [Swell at 0 s](http://localhost:5173/?sea=swell&paused&t=0&clean) |
+| High wave face | [Swell at 3 s](http://localhost:5173/?sea=swell&paused&t=3&clean) |
+| Drone wide | [Swell at 3 s from above](http://localhost:5173/?sea=swell&paused&t=3&view=drone&clean) |
 | Calm | [Calm at 0 s](http://localhost:5173/?paused&sea=calm&clean) |
 
 ## Verify
@@ -26,10 +32,13 @@ Run these commands from a second terminal with the development server active. Th
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm test` | Check wave derivatives and determinism, frame statistics and adapter classification. |
+| `pnpm test` | Check derivatives, deterministic motion, clipmap joins, camera clearance, hazard separation, frame statistics and adapter classification. |
 | `pnpm build` | Check strict types and build both local pages in `dist/`. |
-| `pnpm ocean:check` | Compare GPU floats to CPU samples, check repeatable pixels, refresh the three screenshots and exercise the WebGL2 path with WebGPU hidden. |
-| `pnpm ocean:flow` | Measure 30 seconds at Balanced resolution and capture a separate live 30-second MP4. |
+| `pnpm breaker:check` | Compare CPU and GPU results at three headings, inspect six grid shifts, test fades and refresh the three Phase 02 screenshots and checks.json. |
+| `pnpm breaker:flight` | Measure a continuous 90-second Big Wave flythrough, check memory and resource counts and write docs/phase-02/flight.json. |
+| `pnpm breaker:flight --retention` | Collect 13 memory samples at 15-second intervals in a separate three-minute flight. |
+| `pnpm ocean:check` | Check repeatable Swell pixels, float readback and the WebGL2 fallback. Write fresh captures to test-results/. |
+| `pnpm ocean:flow` | Measure Swell at Balanced resolution and capture a separate 30-second MP4 in test-results/. |
 | `pnpm baseline` | Run the original 640 × 640 calibration on Chrome and Edge. |
 | `pnpm test:browser` | Exercise the calibration page's WebGPU and WebGL2 loss and recovery. |
 

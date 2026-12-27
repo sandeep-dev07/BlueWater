@@ -1,0 +1,144 @@
+{
+  "adapter": {
+    "api": "WebGPU",
+    "name": "nvidia lovelace",
+    "acceleration": "Hardware",
+    "webgpu": "Active"
+  },
+  "size": [
+    1440,
+    810
+  ],
+  "samples": [
+    {
+      "time": 5.874999999999978,
+      "snaps": 19,
+      "memory": 21435638,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "usedSize": 7458612,
+      "backingStorageSize": 18875019
+    },
+    {
+      "time": 20.889200000000493,
+      "snaps": 85,
+      "memory": 21435638,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "usedSize": 7505508,
+      "backingStorageSize": 18875019
+    },
+    {
+      "time": 35.903300000001146,
+      "snaps": 149,
+      "memory": 21435638,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "usedSize": 7556044,
+      "backingStorageSize": 18875019
+    },
+    {
+      "time": 50.91740000000047,
+      "snaps": 237,
+      "memory": 21435638,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "usedSize": 7566740,
+      "backingStorageSize": 18875019
+    },
+    {
+      "time": 65.9314999999995,
+      "snaps": 280,
+      "memory": 21435638,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "usedSize": 7611472,
+      "backingStorageSize": 18875019
+    },
+    {
+      "time": 80.9456999999967,
+      "snaps": 374,
+      "memory": 21435638,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "usedSize": 7613196,
+      "backingStorageSize": 18875019
+    },
+    {
+      "time": 95.95979999999398,
+      "snaps": 430,
+      "memory": 21435638,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "usedSize": 7613644,
+      "backingStorageSize": 18875019
+    },
+    {
+      "time": 110.97389999999132,
+      "snaps": 513,
+      "memory": 21435638,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "usedSize": 7621124,
+      "backingStorageSize": 18875019
+    },
+    {
+      "time": 125.98789999998857,
+      "snaps": 585,
+      "memory": 21435638,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "usedSize": 7647968,
+      "backingStorageSize": 18875019
+    },
+    {
+      "time": 141.00209999999936,
+      "snaps": 665,
+      "memory": 21435638,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "usedSize": 7644520,
+      "backingStorageSize": 18875019
+    },
+    {
+      "time": 156.03710000001283,
+      "snaps": 723,
+      "memory": 21435638,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "usedSize": 7644340,
+      "backingStorageSize": 18875019
+    },
+    {
+      "time": 171.70400000002695,
+      "snaps": 794,
+      "memory": 21435638,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "usedSize": 7641304,
+      "backingStorageSize": 18875019
+    },
+    {
+      "time": 186.7321000000399,
+      "snaps": 879,
+      "memory": 21435638,
+      "geometries": 4,
+      "textures": 5,
+      "programs": 6,
+      "usedSize": 7694368,
+      "backingStorageSize": 18875019
+    }
+  ]
+}

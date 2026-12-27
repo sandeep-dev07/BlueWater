@@ -5,6 +5,8 @@ header, nav, button, [role=group] { display: flex; align-items: center }
 header { position: fixed; inset: 0 0 auto; padding: 22px 3%; gap: 10px; text-shadow: 0 1px 9px #01283c99; background: linear-gradient(#02192f55, transparent) }
 strong { font-size: 1.22rem; font-style: italic; letter-spacing: .09em }
 #stats { margin-left: auto; font-variant-numeric: tabular-nums; font-size: .86rem }
+#profile { position: fixed; right: 3%; top: 70px; font: 13px/1.6 Consolas, monospace; background: #051d30db; padding: 14px 18px; border-radius: 12px }
+.clean #profile { display: none }
 button { background: transparent; border: 0; color: inherit; font: inherit; padding: 0 .85rem; height: 38px; gap: .55rem; justify-content: center; border-radius: 22px; cursor: pointer }
 button svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round }
 button:hover { background: #ffffff20 }
@@ -21,10 +23,12 @@ nav { bottom: 5vh; padding: 9px; gap: 6px }
 #time, #rate { font-variant-numeric: tabular-nums; font-size: .91rem; text-align: center; width: 57px }
 input { width: clamp(80px, 13vw, 210px); accent-color: #aff4e9; cursor: pointer; height: 4px }
 .clean header, .clean nav, [hidden] { display: none }
-@media (max-width: 720px) {
+@media (max-width: 850px) {
   nav { flex-wrap: wrap; width: min(92vw, 355px); justify-content: center; border-radius: 22px; gap: 3px; padding: 6px }
   #hide { order: -1 }
   header { padding: 12px 3%; gap: 5px }
   strong { font-size: 1rem }
   #stats { font-size: .75rem }
+  nav button { padding: 0 .57rem }
+  #camera { width: 100px }
 }

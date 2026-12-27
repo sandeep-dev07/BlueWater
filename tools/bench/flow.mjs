@@ -3,7 +3,7 @@ import { withBrowser, oceanURL } from './browser.mjs'
 
 await withBrowser('chrome', async (page, browser) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
-  await page.goto(oceanURL + '?clean&paused')
+  await page.goto(oceanURL + '?clean&paused&sea=swell')
   await page.bringToFront()
   await page.waitForSelector('body[data-state=ready]')
   const adapter = JSON.parse(await page.locator('body').getAttribute('data-adapter'))
@@ -84,5 +84,5 @@ await withBrowser('chrome', async (page, browser) => {
   })
   console.log('Real-time canvas capture', report)
   assert.ok(report.seconds >= 30)
-  await (await download).saveAs('docs/phase-01/flow.mp4')
+  await (await download).saveAs('test-results/flow.mp4')
 })

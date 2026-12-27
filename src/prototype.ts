@@ -4,14 +4,21 @@ import { inspect } from './render/diagnostic'
 import { WaveField, type Sea } from './ocean/WaveField'
 import { makeOcean } from './ocean/Ocean'
 import { OceanClock } from './core/OceanClock'
+import { OceanProfiler } from './core/OceanProfiler'
+import { BreakerFrame } from './ocean/BreakingWave'
+import { budgets, type Quality } from './ocean/OceanClipmap'
+import { placeCamera, views } from './ocean/views'
 
 const el = (id: string) => document.getElementById(id)!
 const params = new URLSearchParams(location.search)
-const field = new WaveField(params.get('sea') === 'calm' ? 'calm' : 'swell')
+const seaOptions: Sea[] = ['calm','swell','big']
+const field = new WaveField(seaOptions.find(s => s === params.get('sea')) ?? 'big')
+const heading = Number(params.get('heading') ?? 27)
+const frame = new BreakerFrame(field, Number.isFinite(heading) ? heading : 27)
 const clock = new OceanClock()
 clock.seek(Number(params.get('t')) || 0)
 clock.paused = params.has('paused')
-let drone = params.get('view') === 'drone'
+let view = views.find(v => v === params.get('view')) ?? (field.sea === 'big' ? 'wall' : 'surface')
 let stopped = false
 const message = el('message')
 const seek = el('seek') as HTMLInputElement
@@ -32,18 +39,19 @@ function fail(reason: string) {
 }
 
 function updateButtons() {
-  for (const sea of ['calm','swell']) el(sea).setAttribute('aria-pressed', String(sea === field.sea))
+  for (const sea of seaOptions) el(sea).setAttribute('aria-pressed', String(sea === field.sea))
   el('play').setAttribute('aria-label', clock.paused ? 'Play' : 'Pause')
   el('symbol').setAttribute('d', clock.paused ? 'M8 5l10 7-10 7Z' : 'M8 5v14m8-14v14')
-  el('camera').querySelector('span')!.textContent = drone ? 'Drone' : 'Surface'
+  el('camera').querySelector('span')!.textContent = view[0]!.toUpperCase() + view.slice(1)
 }
 
 function controls() {
-  for (const sea of ['calm', 'swell'] as Sea[]) {
-    el(sea).onclick = () => { field.sea = sea; updateButtons() }
+  for (const sea of seaOptions) {
+    el(sea).onclick = () => { field.transition(sea); updateButtons() }
   }
   el('play').onclick = () => { clock.paused = !clock.paused; updateButtons() }
-  el('camera').onclick = () => { drone = !drone; updateButtons() }
+  el('camera').onclick = () => { view = views[(views.indexOf(view) + 1) % views.length]!; updateButtons() }
+  el('stats').onclick = () => { el('profile').hidden = !el('profile').hidden }
   el('rate').onclick = () => {
     clock.rate = clock.rate === 2 ? .25 : clock.rate * 2
     el('rate').textContent = clock.rate + '×'
@@ -57,6 +65,7 @@ function controls() {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
     if (event.code === 'KeyH') document.body.classList.toggle('clean')
     if (event.code === 'KeyC') el('camera').click()
+    if (event.code === 'KeyP') el('stats').click()
     if (event.code === 'Space' && !(event.target instanceof HTMLButtonElement)) {
       event.preventDefault()
       el('play').click()
@@ -64,18 +73,6 @@ function controls() {
   })
   document.addEventListener('visibilitychange', () => clock.seek(clock.seconds))
   updateButtons()
-}
-
-function placeCamera(t: number) {
-  if (drone) {
-    camera.position.set(-26 + 44 * Math.sin(t * .11), 24 + 5 * Math.cos(t * .2), 44 * Math.cos(t * .11))
-    camera.lookAt(camera.position.x + 12 * Math.cos(t * .09), 0, camera.position.z - 52)
-  } else {
-    // Anchor the view in XZ. Ease above the water only when a crest reaches the lens.
-    const lift = field.sample(0, 0, t).height - .9
-    camera.position.set(0, 1.95 + .5 * (lift + Math.hypot(lift, .65)), 0)
-    camera.lookAt(0, camera.position.y - 1.1, -24)
-  }
 }
 
 async function boot() {
@@ -86,12 +83,15 @@ async function boot() {
   const adapter = inspect(renderer, fail)
   if (params.has('verify')) {
     const { verifySampling } = await import('./ocean/verifySampling')
-    document.body.dataset.parity = JSON.stringify(await verifySampling(renderer))
+    document.body.dataset.parity = JSON.stringify(await verifySampling(renderer, heading))
   }
-  const reduced = adapter.api === 'WebGL2'
-  const ocean = makeOcean(scene, field, reduced)
+  const quality: Quality = adapter.api === 'WebGL2' || params.get('quality') === 'safe' ? 'safe'
+    : params.get('quality') === 'high' ? 'high' : 'balanced'
+  const budget = budgets[quality]
+  const ocean = makeOcean(scene, frame, quality)
+  const profiler = new OceanProfiler()
   function resize() {
-    const scale = Math.min(devicePixelRatio * .75, (reduced ? 1280 : 1440) / innerWidth, (reduced ? 720 : 810) / innerHeight)
+    const scale = budget.scale * Math.min(devicePixelRatio, 1920 / innerWidth, 1080 / innerHeight)
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
     renderer.setSize(Math.round(innerWidth * scale), Math.round(innerHeight * scale), false)
@@ -100,18 +100,34 @@ async function boot() {
   window.addEventListener('resize', resize)
   controls()
   document.body.dataset.adapter = JSON.stringify(adapter)
-  let mark = 0, frames = 0
+  let mark = 0, last = 0
   function render(now: number) {
     if (stopped) return
+    const before = performance.now()
     const t = clock.advance(now)
-    placeCamera(t)
-    ocean(camera, t)
+    field.advanceSea(last ? (now - last) / 1000 : 0)
+    last = now
+    placeCamera(camera, frame, view, t)
+    ocean.update(camera, t)
+    if (params.has('probe')) canvas.dataset.origin = ocean.clipmap.origin.toArray().join(',')
     renderer.render(scene, camera)
-    frames++
-    if (!mark) mark = now
+    profiler.record(now, performance.now() - before)
     if (now - mark > 650) {
-      el('stats').textContent = adapter.api + '  /  ' + Math.round(1000 * frames / (now - mark)) + ' fps'
-      frames = 0
+      const stats = profiler.snapshot()
+      const { memory, render } = renderer.info
+      el('stats').textContent = adapter.api + '  /  ' + Math.round(stats.fps) + ' fps'
+      const triangles = ocean.clipmap.triangles, snaps = ocean.clipmap.recenters
+      el('profile').textContent = [
+        adapter.name + '  ·  ' + quality, canvas.width + ' × ' + canvas.height + '  ·  ' + budget.levels + ' levels',
+        'p95 ' + stats.p95.toFixed(2) + ' ms   CPU ' + stats.cpu.toFixed(2) + ' ms',
+        triangles + ' ocean triangles  ·  ' + render.drawCalls + ' draws',
+        snaps + ' recenters  ·  ' + (memory.total / 1048576).toFixed(1) + ' MiB tracked',
+      ].join('\n')
+      if (params.has('bench')) document.body.dataset.profile = JSON.stringify({
+        ...stats, quality, triangles, snaps, time: t, draws: render.drawCalls, memory: memory.total,
+        geometries: memory.geometries, textures: memory.textures, programs: memory.programs,
+        gain: field.gain, strength: field.breaking, position: camera.position.toArray(),
+      })
       mark = now
     }
     el('time').textContent = t.toFixed(1) + ' s'
