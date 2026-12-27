@@ -1,6 +1,6 @@
 import {
   BackSide, DoubleSide, Mesh, MeshBasicNodeMaterial, SphereGeometry,
-  type Node, type PerspectiveCamera, type Scene,
+  Vector3, type Node, type Object3D, type PerspectiveCamera, type Scene,
 } from 'three/webgpu'
 import {
   abs, atan, cameraPosition, color, dot, exp, float, length, mix, normalize, sin,
@@ -11,7 +11,7 @@ import { breakerNode, clipmapPoint, distanceToCamera } from './breakerNode'
 import { OceanClipmap, type Quality } from './OceanClipmap'
 import { environment, ripples, sun } from './textures'
 
-export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality, moored = false) {
+export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality, boat: boolean | Object3D = false) {
   const reduced = quality === 'safe'
   const clipmap = new OceanClipmap(quality)
   const time = uniform(0), gain = uniform(1), strength = uniform(0)
@@ -120,14 +120,23 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality, m
   const fog = exp(range.mul(-.00052)).oneMinus().max(smoothstep(510, 1370, range))
   const horizon = skyAt(vec3(view.x.negate(), .0001, view.z.negate()))
   let shaded = mix(water, litFoam, foam)
-  if (moored) {
-    // Static S76 inspection only. Approximate the near-hull occlusion of
-    // skylight at the same world-space waterline as the fitted hull.
-    const station = positionWorld.z.add(3.68).div(6.32).clamp()
+  const origin=uniform(new Vector3()), axisX=uniform(new Vector3(1,0,0))
+  const axisY=uniform(new Vector3(0,1,0)), axisZ=uniform(new Vector3(0,0,1))
+  if (boat) {
+    // Project the existing contact shading into the interpolated hull frame.
+    const delta=positionWorld.sub(origin)
+    const local=vec3(dot(delta,axisX),dot(delta,axisY),dot(delta,axisZ))
+    if (typeof boat==='object') {
+      // Keep the cockpit well dry below the coaming. Overtopping and the
+      // breaking lip remain visible above the gunwales.
+      const well=abs(local.x).sub(1.02).max(abs(local.z.sub(.595)).sub(1.73))
+      material.maskNode=well.max(abs(local.y.sub(.19)).sub(.28)).greaterThan(0)
+    }
+    const station = local.z.add(3.68).div(6.32).clamp()
     const width = station.oneMinus().pow(4.2).oneMinus().mul(1.18).sub(station.pow(5).mul(.14))
-    const extent = vec2(abs(positionWorld.x).sub(width),abs(positionWorld.z.add(.5)).sub(3.14))
+    const extent = vec2(abs(local.x).sub(width),abs(local.z.add(.5)).sub(3.14))
     const gap = length(extent.max(0)).add(extent.x.max(extent.y).min(0))
-    const leg = length(positionWorld.xz.sub(vec2(0,3.06))).sub(.16)
+    const leg = length(local.xz.sub(vec2(0,3.06))).sub(.16)
     const edge = gap.min(leg)
     const shade = smoothstep(-.08,.52,edge.add(chop.x.mul(.22))).oneMinus()
     // Short-range reflection of the navy topsides and white cap rail.
@@ -136,17 +145,24 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality, m
     const band = edge.mul(abs(R.y).add(.22)).add(ripple)
     const falloff = smoothstep(.06,.85,band).oneMinus().mul(smoothstep(.05,1.02,edge).oneMinus())
     const reflection = mix(color(0x021629), color(0x6694a2), smoothstep(.25,.61,band))
-    shaded = mix(shaded,reflection,falloff.mul(.52)).mul(shade.mul(-.32).add(1))
+    const near = typeof boat==='object' ? smoothstep(.56,1.48,abs(local.y)).oneMinus() : float(1)
+    shaded = mix(shaded,reflection,falloff.mul(.52).mul(near)).mul(shade.mul(-.32).mul(near).add(1))
   }
   material.colorNode = mix(shaded, horizon, fog)
   const ocean = new Mesh(clipmap.rings, material)
   ocean.frustumCulled = false
   scene.add(new BreakingWave(clipmap.centre, material), ocean, sky)
-  function update(camera: PerspectiveCamera, seconds: number) {
+  function update(camera: PerspectiveCamera, seconds: number, amplitude=frame.field.gain, breaking=frame.field.breaking) {
     sky.position.copy(camera.position)
     time.value = seconds
-    gain.value = frame.field.gain
-    strength.value = frame.field.breaking
+    gain.value = amplitude
+    strength.value = breaking
+    if(typeof boat==='object') {
+      origin.value.copy(boat.position)
+      axisX.value.set(1,0,0).applyQuaternion(boat.quaternion)
+      axisY.value.set(0,1,0).applyQuaternion(boat.quaternion)
+      axisZ.value.set(0,0,1).applyQuaternion(boat.quaternion)
+    }
     clipmap.follow(camera.position.x, camera.position.z)
   }
   return { clipmap, update }

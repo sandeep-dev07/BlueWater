@@ -97,10 +97,85 @@ export class BreakerFrame {
     return { x, z, y: sheetY(q, base, weight, shape.lift) }
   }
 
+  // Invert the horizontal displacement on a rising branch of the actual
+  // parametric sheet. Under an overhang the underside separates the lower
+  // free surface from the top. The falling lip is handled by hazards().
+  support(x: number, y: number, z: number, t: number) {
+    const water = this.field.sample(x,z,t)
+    const s = x * this.fz - z * this.fx
+    if (!this.field.breaking || Math.abs(s) >= width) return water
+    const forward = x * this.fx + z * this.fz
+    const train = Math.round((forward - this.travel(t)) / period)
+    const {crest,weight} = this.axis(s,t,train)
+    const d = forward - crest
+    if (d <= -28 || d >= 32) return water
+    const mapped = (q: number) => q + weight * section(q).push
+    function solve(lo: number, hi: number, rising = true) {
+      for (let i=0; i<19; i++) {
+        const m = (lo+hi)*.5
+        if ((mapped(m) < d) === rising) lo=m
+        else hi=m
+      }
+      return (lo+hi)*.5
+    }
+    let lo = -28, hi = 32
+    if (weight > .4 && d >= 0 && d < 11) {
+      // Locate both turns in material space. The horizontal map is
+      // piecewise linear between the same 1/16 m samples as the GPU.
+      let first = Infinity, last = -Infinity
+      for (let i=4; i<10; i+=.125) {
+        if (1 + weight*section(i).pushSlope < 0) {
+          first = Math.min(first,i)
+          last = i
+        }
+      }
+      if (first <= last) {
+        const start=first, end=last
+        for (let j=-3; j<=3; j++) {
+          const a=start+j/16, b=end+j/16
+          if (mapped(a)>mapped(first)) first=a
+          if (mapped(b)<mapped(last)) last=b
+        }
+        if (d < mapped(last)) hi=first
+        else if (d > mapped(first)) lo=last
+        else {
+          const underside=solve(first,last,false)
+          if (y < sheetY(underside,water.height,weight,section(underside).lift)) lo=last
+          else hi=first
+        }
+      }
+    }
+    const q = solve(lo,hi)
+    const p = section(q)
+    const h = water.height
+    // Chain rule at constant world XZ. Clamp only the contact derivative
+    // near a vertical tangent, never the sampled position.
+    const eps = .01
+    const center = sheetY(q,h,weight,p.lift)
+    const slope = (sheetY(q+eps,h,weight,section(q+eps).lift) -
+      sheetY(q-eps,h,weight,section(q-eps).lift))/(2*eps*Math.max(.12,1+weight*p.pushSlope))
+    const dhdw = (sheetY(q,h,weight+eps,p.lift)-sheetY(q,h,weight-eps,p.lift))/(2*eps)
+    const scale = 1 - attenuation*weight*(smooth(-28,-4,q)-smooth(17,32,q))
+    const change = (u: number, time: number) => {
+      const a = this.axis(s+u,t+time,train)
+      const b = this.axis(s-u,t-time,train)
+      return ((a.weight-b.weight)*(dhdw-slope*p.push)-slope*(a.crest-b.crest))/(2*eps)
+    }
+    const across = change(eps,0)
+    const nx = scale*water.normal.x/water.normal.y - slope*this.fx - across*this.fz
+    const nz = scale*water.normal.z/water.normal.y - slope*this.fz + across*this.fx
+    const norm = Math.hypot(nx,1,nz)
+    water.height = center
+    water.normal = {x:nx/norm,y:1/norm,z:nz/norm}
+    water.velocity.y = scale*water.velocity.y + change(0,eps)
+    return water
+  }
+
   // Query a hull point in 3D, with independent volumes for the falling lip
   // and disturbed water. An empty space under the lip must stay navigable.
   hazards(x: number, y: number, z: number, t: number) {
     const s = x * this.fz - z * this.fx
+    if (Math.abs(s) >= width || !this.field.breaking) return {lip:0,whitewater:0}
     const forward = x * this.fx + z * this.fz
     const train = Math.round((forward - this.travel(t)) / period)
     const { crest, weight } = this.axis(s,t,train)

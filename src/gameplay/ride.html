@@ -1,0 +1,41 @@
+<canvas aria-label="Free ride on the S76. W for throttle, A and D to steer, S for reverse."></canvas>
+<div class="tint"></div>
+<header>
+  <div class="brand"><svg viewBox="0 0 40 28" width="38" fill="currentColor" aria-hidden="true"><path d="M1 18 39 1 28 19 21 16 39 1 17 14Z M4 22 28 19 21 25 9 25Z"/></svg> BLUEWATER <small>S76</small></div>
+  <div id="heading"><span id="rose">N</span> <strong id="bearing">000°</strong></div>
+  <div class="buttons">
+    <button id="sea" title="Cycle sea state">Big Wave</button>
+    <button id="pause" title="Pause (Esc)" aria-label="Pause"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2h4v12H3zM10 2h4v12h-4z"/></svg></button>
+  </div>
+</header>
+<div id="message" role="status">Preparing free ride…</div>
+<footer>
+  <div class="gauge">
+    <svg viewBox="0 0 160 160" fill="none" stroke-linecap="round" aria-hidden="true">
+      <path class="arc" d="M24 127A73 73 0 1 1 136 127" stroke="#ffffff55" stroke-width="5"/>
+      <path id="dial" class="arc" d="M24 127A73 73 0 1 1 136 127" pathLength="100" stroke="#92ffe5" stroke-dasharray="0 100" stroke-width="5"/>
+      <g id="ticks"></g>
+    </svg>
+    <div><strong id="speed">0</strong><small>KNOTS</small></div>
+    <span id="gear">N</span>
+  </div>
+  <div id="tips"><kbd>W</kbd> Throttle <kbd>A</kbd><kbd>D</kbd> Steer <kbd>S</kbd> Brake / reverse <kbd>Shift</kbd> Boost <kbd>Space</kbd> Brace <kbd>R</kbd> Reset</div>
+  <div class="data">
+    <strong id="status">Afloat</strong>
+    <div class="bar"><label for="power">Thrust</label><meter id="power" min="0" max="1"></meter></div>
+    <div class="bar"><label for="hull">Hull</label><meter id="hull" min="0" max="100" value="100"></meter></div>
+  </div>
+</footer>
+<div id="overlay" hidden>
+  <section role="dialog" aria-modal="true" aria-labelledby="title">
+    <small>BLUEWATER &nbsp; / &nbsp; S76</small>
+    <h1 id="title">Ride paused</h1>
+    <div class="key"><span>Throttle</span><span>W / ↑</span></div>
+    <div class="key"><span>Brake, then reverse</span><span>S / ↓</span></div>
+    <div class="key"><span>Steer</span><span>A D / ← →</span></div>
+    <div class="key"><span>Boost and trim</span><span>Shift</span></div>
+    <div class="key"><span>Brake and brace</span><span>Space</span></div>
+    <div class="actions"><button id="resume">Resume</button><button id="reset">Reset &nbsp; R</button></div>
+    <nav><a href="?boat">Inspect S76</a><a href="?sea=big">Ocean study</a></nav>
+  </section>
+</div>

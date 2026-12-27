@@ -1,6 +1,6 @@
 # BLUEWATER
 
-Phase 03 opens on the S76 powerboat in a fixed Calm sea. The [Phase 02 breaker](http://localhost:5173/?sea=big), [Phase 01 Swell view](http://localhost:5173/?sea=swell&view=surface) and [Phase 00 diagnostics](http://localhost:5173/diagnostics.html) remain available.
+Phase 04 opens on [S76 free ride](http://localhost:5173/) in Big Wave. The [Phase 03 inspector](http://localhost:5173/?boat), [Phase 02 breaker](http://localhost:5173/?sea=big), [Phase 01 Swell view](http://localhost:5173/?sea=swell&view=surface) and [Phase 00 diagnostics](http://localhost:5173/diagnostics.html) remain available.
 
 ## Run on Windows
 
@@ -11,9 +11,28 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
+## Free ride
+
+[Calm](http://localhost:5173/?ride&sea=calm) · [Swell](http://localhost:5173/?ride&sea=swell) · [Big Wave](http://localhost:5173/?ride&sea=big)
+
+Start with Calm to learn the handling. Hold W to accelerate. In Big Wave, reset and hold W to approach the breaking shoulder. The water can carry the boat even in neutral. The sea button cycles through all three presets over four simulation seconds. Use Esc to pause and see the controls.
+
+| Input | Action |
+| --- | --- |
+| W or ↑ | Throttle |
+| S or ↓ | Brake, then hold to reverse through neutral |
+| A and D or ← and → | Steer left and right |
+| Shift with throttle | Boost and trim assist |
+| Space | Brake and brace against impact |
+| R | Restore hull health, spawn and ocean clock in the selected sea |
+| Esc | Pause or resume |
+| H | Toggle the display |
+
+Free ride uses Rapier 3D WASM at 120 Hz. See [Phase 04](docs/PHASE_STATUS.md) for tuning units and verification. The inspector remains available for checking parts and LOD.
+
 ## Inspect the S76
 
-Open [localhost:5173](http://localhost:5173/) in Chrome or Edge. Drag to orbit, right-drag to pan and scroll to zoom. Press **C** for Close, Side, Chase, Orbit and Helm views. **L** cycles automatic and forced detail levels. **H** toggles controls. Double-click the canvas to restore them. **Dry view** removes the water and unlocks the underside. **Test rig** animates steering, trim and the propeller while the hull stays fixed.
+Open the [model inspector](http://localhost:5173/?boat) in Chrome or Edge. Drag to orbit, right-drag to pan and scroll to zoom. Press **C** for Close, Side, Chase, Orbit and Helm views. **L** cycles automatic and forced detail levels. **H** toggles controls. Double-click the canvas to restore them. **Dry view** removes the water and unlocks the underside. **Test rig** animates steering, trim and the propeller while the hull stays fixed.
 
 [Close](http://localhost:5173/?boat&camera=close) · [Side](http://localhost:5173/?boat&camera=side) · [Chase](http://localhost:5173/?boat&camera=chase) · [Helm](http://localhost:5173/?boat&camera=helm) · [Dry orbit](http://localhost:5173/?boat&camera=orbit&dry&lod=0)
 
@@ -42,8 +61,10 @@ Run these commands from a second terminal with the development server active. Th
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm test` | Check the exported model, pivots, sockets, seam and waterline tests, wave math, rendering budgets, timing and adapter classification. |
+| `pnpm test` | Check the model, waves, waterline, force limits, steering, collisions, recovery, ten minutes of simulated driving, frame pacing and rendering budgets. |
 | `pnpm boat:check` | Rebuild in memory, compare the GLB byte-for-byte, inspect camera views, exercise the rig and measure all three LODs. |
+| `pnpm ride:check` | Drive with keyboard events, check braking, reverse, pause, input clearing, reset, crest and landing, then profile a 20-second live run. |
+| `pnpm ride:check --fallback` | Exercise the same controls on the reduced WebGL2 renderer. |
 | `node tools/bench/boat.mjs --fallback` | Run a short WebGL2 boat check with WebGPU hidden and save captures to test-results/. |
 | `pnpm build` | Check strict types and build both local pages in `dist/`. |
 | `pnpm breaker:check` | Compare CPU and GPU results at three headings, inspect six grid shifts, test fades and refresh the three Phase 02 screenshots and checks.json. |
@@ -58,4 +79,4 @@ Use `pnpm preview` after building to serve the compiled site at [localhost:4173]
 
 ## Project map
 
-The shared waves, procedural textures, TSL graph and grid live in `src/ocean`. The prototype entry point is `src/prototype.ts`. The clock and profiling code are in `src/core`. The earlier diagnostic entry point is `src/main.ts`. See the [technical specification](docs/TECH_SPEC.md) and [phase record](docs/PHASE_STATUS.md) for scope, timings and visual evidence.
+Free ride starts in [ride.ts](src/gameplay/ride.ts). The [boat simulation](src/boat/Simulation.ts) reads [helm input](src/input/Helm.ts) at a [fixed rate](src/core/FixedStep.ts). The shared waves, procedural textures, TSL graph and grid live in `src/ocean`. The prototype entry point is `src/prototype.ts`. The earlier diagnostic entry point is `src/main.ts`. See the [technical specification](docs/TECH_SPEC.md) and [phase record](docs/PHASE_STATUS.md) for scope, timings and visual evidence.

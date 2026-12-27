@@ -11,6 +11,7 @@
     "test": "vitest run",
     "boat:build": "node tools/boat/build.mjs",
     "boat:check": "node tools/boat/build.mjs --check && node tools/bench/boat.mjs",
+    "ride:check": "node tools/bench/ride.mjs",
     "baseline": "node tools/bench/baseline.mjs",
     "ocean:check": "node tools/bench/ocean.mjs",
     "ocean:flow": "node tools/bench/flow.mjs",
@@ -19,6 +20,7 @@
     "test:browser": "node tools/bench/recovery.mjs"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
     "three": "0.188.0"
   },
   "devDependencies": {

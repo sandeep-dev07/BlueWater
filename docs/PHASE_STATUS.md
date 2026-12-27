@@ -1,3 +1,42 @@
+# Phase 04 — 27 December 2026
+
+[Free ride](http://localhost:5173/) starts the S76 in Big Wave. [Calm](http://localhost:5173/?ride&sea=calm) is useful for steering practice. Hold W from reset to encounter a traveling crest. The boat is free to turn away. The chase camera follows the interpolated hull heading and samples water along its line of sight to clear waves behind the stern.
+
+Use W/↑ for throttle, A/D or ←/→ for steering, S/↓ to brake then reverse, Shift with throttle for boost and trim, and Space to brake and brace. R returns to the starting position, selected sea, full health and zero time. Esc pauses or resumes. Losing focus pauses the ride. Both focus changes clear held controls. H hides the HUD. The sea button changes wave energy over four simulation seconds.
+
+[Approach](phase-04/approach.jpg) · [Launch](phase-04/launch.jpg) · [Crossing](phase-04/crossing.jpg) · [Water contact](phase-04/contact.jpg) · [Browser profile](phase-04/profile.json)
+
+## Boat and wave model
+
+- [BoatConfig](../src/boat/BoatConfig.ts) holds game tuning in SI units. The S76 origin is the loaded centre of mass, with +Y up, −Z forward and +X starboard. Rest height is 0.29 m above the water, placing the keel about 0.54 m below it. Mass is 1,650 kg. Principal moments are 5,400, 6,400 and 1,420 kg·m² around X, Y and Z. Rapier 3D WASM 0.21.0 integrates a dynamic body with a convex V-hull proxy and continuous collision detection.
+- Each [simulation step](../src/boat/Simulation.ts) queries the existing WaveField at five port/starboard pairs. Their areas in m² balance the vessel's weight at rest in 1,025 kg/m³ water under 9.81 m/s² gravity. A probe displaces its area times positive depth, capped at 2.85 times its share of static displacement. Loads sum as forces in N and torques about the centre in N·m.
+- Each contact sees the body's linear velocity plus angular velocity crossed with its lever arm. Normal approach speed includes surface motion and travel along the slope. Horizontal resistance uses local orbital velocity, with stronger drag sideways. Heave damping starts at 12 s⁻¹ and increases on fast entry. Planing lift rises with squared forward water speed up to 7.1 m/s² near 19.5 m/s before the trim and fore-aft weighting. Upward load per point is limited to 135 N/kg times the point's mass share.
+- Forward thrust reaches 10,100 N, with up to 1.24× boost. Holding the brake below 0.55 m/s forward for 0.22 s engages reverse, limited to 4,200 N and tapering to zero at 8 m/s astern. Steering applies lateral force at the motor with a speed-dependent target up to 0.78 rad/s. Steering wheel, outboard, trim and propeller follow the controls.
+- [BreakerFrame.support](../src/ocean/BreakingWave.ts) inverts the same displaced cross-section used by the shader. Point height relative to the underside selects the upper or lower surface in the fold. Independent lip and whitewater volumes apply surge, downward loading, extra drag and thrust loss. This is an approximation of contact with the moving sheet. It preserves the air gap under the lip.
+- Loss of all wet contact removes thrust and water support. After 50 ms dry the HUD reports flight. Gravity drives descent. Re-entry adds at most 5,610 N·s of vertical impulse. Closing speeds above 17 m/s damage the hull. Bracing reduces damage. Inversion costs eight health points and triggers assisted righting torque. Zero health cuts engine power until reset. Only spawn and manual reset place the body directly.
+- [FixedStep](../src/core/FixedStep.ts) runs at 120 Hz with at most eight steps per frame. Excess whole steps after a stall are counted and discarded for both boat and ocean. The substep fraction interpolates position, orientation, joints, sea strength and wave time between consecutive [BoatState](../src/boat/BoatState.ts) snapshots.
+
+## Checks and limits
+
+`pnpm test` passed 42 tests across five files. [Ride tests](../tests/unit/ride.test.ts) include force directions, pressure limits, heave and roll damping, a flat-water drop and the moving Calm waterline. After settling for five seconds in Calm, the mean height error stayed within 5 cm over 15 seconds, with no launches. Other tests cover both turns, braking through neutral, reverse, reset, capsize recovery, braced impacts, continuous collision with a fixed test wall and a breaking lip striking a dry hull at three headings.
+
+- A 20-second input trace produced identical position, orientation, speed and health samples every second under repeated 60 FPS and artificial 30 and 144 FPS frame pacing. Each run executed 2,400 steps. These tests vary the accumulator input, independent of the monitor's refresh rate.
+- The ten-minute simulation completed 72,000 finite steps with 192 launches and 192 landings. Peak speed was 23.21 m/s and peak angular speed was 2.17 rad/s. This test ran without rendering. The separate 18-second crest trace reached 2.28 s in the air with a peak relative entry speed of 20.14 m/s and maximum single-step increase in vertical speed of 3.48 m/s.
+- `pnpm ocean:check` passed. The maximum matched CPU/GPU error was 0.000018 m in height over 75 swell samples and 0.000595 m in position over 84 folded samples. The original pause, seek, camera and WebGL2 checks passed. `node tools/bench/boat.mjs --draft` verified the separate inspector, orbit, rig and all three LODs.
+- `pnpm build` passed strict TypeScript and Vite. Vite warned about the shared graphics bundle (877 kB) and the free ride bundle with embedded Rapier WASM (4,348 kB, 1,676 kB gzip). The ride loads separately from the earlier studies.
+
+`pnpm ride:check` drove the boat using keyboard input in Chrome 159.0.8154.113 on the RTX 3050 A laptop. WebGPU reported NVIDIA Lovelace hardware. The 1920 × 1080 viewport used Balanced at 0.75 scale, rendering 1440 × 810 with LOD0. The final 20-second Big Wave run held W with no steering input. It covered 126.3 m of net horizontal displacement with seven launches and six landings, ending in flight.
+
+| Frame intervals | Mean FPS | Median | p95 | Worst | Physics steps | Dropped | Mean CPU time per step |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2,475 | 123.75 | 7.0 ms | 13.9 ms | 62.6 ms | 2,400 | 0 | 0.357 ms |
+
+CPU time measures elapsed time around the fixed-step loop including water sampling and Rapier. Frame intervals come from browser animation callbacks. This short run includes a long frame and does not establish sustained thermal performance. The 120 Hz simulation fit its 8.33 ms step budget, so a separate 60 Hz physics fallback was unnecessary and remains untested.
+
+`pnpm ride:check --fallback` hid WebGPU and exercised the same controls and crest passage at 1280 × 720 on NVIDIA hardware WebGL2 with LOD1. Both paths checked throttle, boost, steering, brace, brake, reverse, pause, clearing held input and reset. Playwright keeps tabs focused, so the test dispatched browser blur and focus events directly. OS-level Alt+Tab remains unverified.
+
+---
+
 # Phase 03 — 27 December 2026
 
 The [S76 inspection](http://localhost:5173/?boat) opens by default. [Ocean study](http://localhost:5173/?sea=big) keeps the independent Phase 02 cameras and wave playback. This phase ends at visual and rig inspection. There is no hull integration, thrust, wake or steering simulation.

@@ -2,7 +2,7 @@
 
 ## Scope
 
-Phase 00 covers a browser graphics check and repeatable timing baseline. The following requirements guide future work. This build contains no gameplay.
+Phase 00 established the browser graphics check and repeatable timing baseline. The following requirements guide development. See [Phase status](PHASE_STATUS.md) for the current playable build, measured results and outstanding limits.
 
 BLUEWATER is a local single-player desktop game for Windows. Serve a static build over localhost with no accounts, telemetry, paid assets, paid services or publishing. Use original code and art. [Leo's demo](https://x.com/Leo_Elory/status/2135137966590984366) is a visual reference. [Wave Ride](https://github.com/StarKnightt/wave-ride) is a technical reference. No code or assets from either were incorporated. Retain applicable notices and document any future licensed adaptations.
 

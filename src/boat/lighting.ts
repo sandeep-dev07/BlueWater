@@ -34,4 +34,6 @@ export function daylight(scene: Scene) {
   key.shadow.bias = -.00023
   key.shadow.normalBias = .009
   scene.add(key,new HemisphereLight(0xfff6e4,0x4b9fbf,.85))
+  scene.add(key.target)
+  return key
 }

@@ -1,0 +1,48 @@
+:root { color-scheme:dark; background:#062338; color:white; font:15px/1.35 'Segoe UI Variable','Segoe UI',sans-serif; font-variant-numeric:tabular-nums }
+body { margin:0; overflow:hidden; height:100dvh }
+canvas,.tint,#overlay { position:fixed; inset:0; width:100vw; height:100dvh }
+.tint { pointer-events:none; background:linear-gradient(#071e3777,transparent 20%,transparent 72%,#00182f99) }
+header,footer { position:fixed; display:flex; left:3vw;right:3vw; align-items:center; justify-content:space-between; text-shadow:0 1px 6px #03182b99 }
+header { top:3.4vh }
+.brand,.buttons,.bar,#tips,.key,.actions,nav { display:flex; gap:10px; align-items:center }
+.brand { font-weight:750; letter-spacing:.09em; font-size:1.18rem; font-style:italic }
+.brand small { border-left:1px solid #ffffff77; padding-left:14px; margin-left:4px; font-weight:500 }
+#heading { position:absolute; left:50%; transform:translateX(-50%); letter-spacing:.09em; font-size:1.07rem }
+#rose::after { content:'  / '; opacity:.64; white-space:pre }
+button,#tips,#message { border:1px solid #c5f4ff55; border-radius:30px; background:#061e32aa; color:white; font:inherit; padding:10px 18px; backdrop-filter:blur(10px) }
+button { cursor:pointer; font-weight:600 }
+button:hover { background:#214866 }
+#pause { display:grid; place-items:center; width:42px; height:42px; padding:0 }
+#sea::before { content:'∿'; color:#a0f8e9; margin-right:9px; font-size:1.2em; line-height:1 }
+#message { position:fixed; left:50%;top:50%; transform:translate(-50%,-50%) }
+footer { bottom:3vh; align-items:end; pointer-events:none }
+.gauge { position:relative; width:clamp(128px,10.5vw,174px); aspect-ratio:1; text-align:center }
+.gauge svg { display:block; width:100%; filter:drop-shadow(0 1px 2px #07152477) }
+.gauge div { position:absolute; inset:21% 0 0 }
+.gauge strong { display:block; font-size:clamp(45px,3.7vw,61px); font-weight:620; letter-spacing:-.035em; line-height:1.08 }
+small,.bar { font-size:.72rem; letter-spacing:.16em; text-transform:uppercase; font-weight:600 }
+#gear { position:absolute; bottom:2%; left:50%; transform:translateX(-50%); font-weight:bold; font-size:.9rem; border:1px solid #ffffff55; background:#02283ca6; padding:3px 10px; border-radius:9px }
+#tips { margin-bottom:12px; font-size:.85rem; padding:9px 16px; font-weight:500; gap:6px; transition:opacity .6s }
+#tips.fade { opacity:0 }
+kbd { border:1px solid #ffffff59; border-radius:6px; background:#ffffff19; padding:3px 6px; font:600 .8rem 'Segoe UI'; margin-left:6px }
+kbd:first-child,kbd+kbd { margin-left:0 }
+.data { margin-bottom:13px; text-align:right }
+#status { display:block; font-size:1.17rem; font-style:italic; margin-bottom:.7rem }
+.bar { justify-content:end; margin-top:6px }
+meter { width:91px; height:11px; background:none }
+meter::-webkit-meter-bar { background:#fff4; border:none }
+meter::-webkit-meter-optimum-value { background:#98fbe2 }
+#overlay { background:#061f32a8; display:grid; place-items:center; backdrop-filter:blur(7px) }
+section { border:1px solid #b4eafa44; border-radius:24px; padding:30px; background:#071e31e8; width:min(340px,78vw); box-shadow:0 22px 90px #00132277 }
+section small { color:#9ff4e3 }
+h1 { margin:.35em 0 .6em; font-size:2rem; font-weight:550 }
+.key,nav { justify-content:space-between }
+.key { padding:.55em 0; border-bottom:1px solid #fff2 }
+.key span:last-child { font-weight:600 }
+.actions,nav { margin-top:24px }
+.actions button { flex:1 }
+#resume { color:#062537; background:#a1f6e7 }
+a { color:#b8cfdf; font-size:.86rem; text-decoration:none }
+[hidden],.clean header,.clean footer,.clean .tint { display:none!important }
+@media(max-width:1040px) { #tips { display:none } }
+@media(max-width:650px) { .brand small,#heading { display:none } .brand { font-size:.86rem } .brand svg { width:26px } }
