@@ -14,15 +14,16 @@ import { Simulation, initPhysics } from '../boat/Simulation'
 import { sun } from '../ocean/textures'
 import { inspect } from '../render/diagnostic'
 import { CameraRig } from './CameraRig'
-import { GateCue, Voyage } from './Voyage'
+import { ModeManager } from './ModeManager'
+import { GateCue } from './Voyage'
 import { Marker } from './Marker'
 import { Instruments, el } from './Instruments'
-import { Menu } from './Menu'
+import { Menu, download } from './Menu'
 import markup from './ride.html?raw'
 import './ride.css'
 
 document.body.innerHTML=markup
-document.title='BLUEWATER · Free ride'
+document.title='BLUEWATER · S76'
 const canvas=document.querySelector('canvas')!
 const query=new URLSearchParams(location.search)
 const benchmark=query.has('bench')
@@ -33,26 +34,49 @@ const helm=new Helm()
 const clock=new FixedStep()
 const mix=(a:number,b:number,u:number)=>a+u*(b-a)
 let stopped=false
+let game:ModeManager|undefined
+const cue=new GateCue()
+document.body.dataset.phase='Boot'
 
 function fail(reason:string) {
   if(stopped) return
   stopped=true
-  ;(el('overlay') as HTMLDialogElement).close()
-  el('message').hidden=false
-  el('message').textContent=reason+' '
-  const retry=document.createElement('button')
-  retry.textContent='Retry'
-  retry.onclick=()=>location.reload()
-  el('message').append(retry)
+  game?.lost()
+  cue.quiet()
+  helm.clear()
+  for(const dialog of document.querySelectorAll('dialog')) dialog.close()
   document.body.dataset.state='failed'
+  document.body.dataset.phase='Recovery'
+  const message=el('message')
+  message.hidden=false
+  const title=document.createElement('h2')
+  title.textContent='Ride interrupted'
+  const detail=document.createElement('p')
+  detail.textContent=reason+' The ride has stopped. Reconnect to start a new run.'
+  const retry=document.createElement('button')
+  retry.textContent='Restart BLUEWATER'
+  retry.onclick=()=>location.reload()
+  message.replaceChildren(title,detail,retry)
+  if(game && game.sim.state.tick) {
+    const save=document.createElement('button')
+    save.textContent='Save input replay'
+    save.onclick=()=>{ if(game) download(game) }
+    message.append(save)
+  }
+  retry.focus()
 }
+canvas.addEventListener('webglcontextlost',event=>{
+  event.preventDefault()
+  fail('The graphics context was lost.')
+})
 
 async function boot() {
   const renderer=new WebGPURenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
   renderer.onDeviceLost=({api})=>fail(api+' device lost.')
-  renderer.onError=error=>{console.error(error);fail('Graphics error.')}
+  renderer.onError=()=>fail('Graphics error.')
   const [,boat]=await Promise.all([renderer.init(),loadS76(),initPhysics()])
-  const adapter=inspect(renderer,fail)
+  if(stopped) return
+  const adapter=inspect(renderer,()=>fail('WebGPU device lost.'))
   document.body.dataset.adapter=JSON.stringify(adapter)
   const quality=adapter.api==='WebGL2'||query.get('quality')==='safe'?'safe':query.get('quality')==='high'?'high':'balanced'
   const level=quality==='safe'?1:0
@@ -63,11 +87,10 @@ async function boot() {
   const socket=boat.root.getObjectByName(partName('HelmCamera',level))
   if(!socket) throw Error('S76 helm socket unavailable')
   const rig=new CameraRig(socket)
-  const trip=new Voyage()
-  trip.reset(s,frame)
-  const marker=new Marker(scene,frame)
+  const manager=game=new ModeManager(sim)
+  const {trip}=manager
+  const marker=new Marker(scene,frame,trip)
   const hud=new Instruments(trip,frame,rig)
-  const cue=new GateCue()
   renderer.shadowMap.enabled=quality!=='safe'
   const key=daylight(scene)
   const wake=new WakeTrail(quality)
@@ -87,6 +110,7 @@ async function boot() {
   boat.show(level,0)
   scene.add(boat.root)
   const resize=()=>{
+    if(stopped || !innerWidth || !innerHeight) return
     const scale=budgets[quality].scale*Math.min(devicePixelRatio,1920/innerWidth,1080/innerHeight)
     renderer.setSize(Math.round(innerWidth*scale),Math.round(innerHeight*scale),false)
     camera.aspect=innerWidth/innerHeight
@@ -96,65 +120,89 @@ async function boot() {
   window.addEventListener('resize',resize)
   document.addEventListener('fullscreenchange',resize)
   let last=0,cpu=0,count=0
-  function reset(challenge=trip.challenge) {
-    sim.reset()
+  function reset() {
     wake.reset()
     spray.reset()
     clock.reset()
     rig.reset()
     hud.reset()
-    trip.reset(s,frame,challenge)
     cpu=count=0
-    menu.pause(false)
+    last=0
   }
-  const menu=new Menu(helm,trip,rig,hud,s,cue,reset)
+  const menu=new Menu(helm,manager,rig,hud,cue,reset)
   el('sea').onclick=()=>{
+    if(trip.mode!=='free' || menu.paused) return
     field.transition(options[(options.indexOf(field.sea)+1)%options.length]!)
     hud.draw(s,performance.now(),true)
     canvas.focus()
   }
   document.body.classList.toggle('clean',query.has('clean'))
-  menu.pause(query.has('paused') || document.hidden)
+  menu.select()
+  if(query.has('ride') && !query.has('menu')) {
+    menu.start('free')
+    if(query.has('paused') || document.hidden) menu.pause(true)
+  }
   const tick=()=>{
-    if(trip.finished) return
-    sim.step(helm.input)
-    if(trip.step(s)) cue.play()
+    const before=s.tick
+    if(manager.step(helm.input)) cue.play()
+    if(before===s.tick) return
     const stern=Math.max(sim.touches[8]!.depth,sim.touches[9]!.depth)
     wake.step(s,stern/.1)
     spray.step(sim)
   }
   function render(now:number) {
     if(stopped) return
-    const dt=menu.paused||menu.skipDelta||!last?0:Math.max(0,(now-last)/1000)
+    try { drawFrame(now) }
+    catch { fail('The frame could not be rendered.') }
+  }
+  let titleView=false
+  function drawFrame(now:number) {
+    const loading=manager.phase==='Loading'
+    const dt=menu.paused||menu.skipDelta||!last||loading?0:Math.max(0,(now-last)/1000)
     last=now
     menu.skipDelta=false
-    if(!menu.paused) {
+    if(manager.phase==='Playing') {
       hud.frames.push(dt*1000)
       const t=performance.now()
       const steps=clock.advance(dt,tick)
       if(steps) { cpu+=performance.now()-t; count+=steps }
-      if(trip.finished) menu.pause(true)
+      if(trip.finished) menu.results()
     }
-    const u=clock.alpha
+    const u=trip.finished?1:clock.alpha
     const time=mix(a.seconds,s.seconds,u)
     boat.root.position.lerpVectors(a.position,s.position,u)
     boat.root.quaternion.slerpQuaternions(a.rotation,s.rotation,u)
     boat.levels[level]!.drive(mix(a.rudder,s.rudder,u),mix(a.trim,s.trim,u),mix(a.propeller,s.propeller,u))
     key.target.position.copy(boat.root.position)
     key.position.copy(boat.root.position).addScaledVector(sun,9)
-    rig.follow(camera,boat.root,frame,time,s.speed,Math.min(.07,dt))
+    if(manager.phase==='Menu') {
+      // Frame the actual S76 at rest beside the selector. No gameplay ticks.
+      titleView=true
+      const p=boat.root.position
+      camera.fov=Math.max(48,2*Math.atan(.82/camera.aspect)*180/Math.PI)
+      camera.position.set(p.x+8.4,p.y+3.2,p.z-6.1)
+      camera.position.y=Math.max(camera.position.y,frame.support(camera.position.x,100,camera.position.z,time).height+1.5)
+      camera.lookAt(p.x,p.y+.2,p.z)
+      camera.setViewOffset(innerWidth,innerHeight,innerWidth>800?-innerWidth*.187:0,0,innerWidth,innerHeight)
+    } else {
+      if(titleView) { camera.clearViewOffset(); titleView=false }
+      rig.follow(camera,boat.root,frame,time,s.speed,Math.min(.07,dt))
+    }
     wake.paint(time,boat.root.position.x,boat.root.position.z)
     particles.draw(camera,time,rig.reduced)
-    marker.update(trip,time)
+    marker.update(trip,time,camera.position)
     ocean.update(camera,time,mix(a.gain,s.gain,u),mix(a.breaking,s.breaking,u))
     const measure=timer && !timerPending && draw++%15===0
     if(measure) timer.begin()
     renderer.render(scene,camera)
     if(measure) {
       timerPending=true
-      void timer.end().then(recordGpu)
+      void timer.end().then(recordGpu,()=>fail('GPU timing unavailable.'))
     }
     if(stopped) return
+    document.body.dataset.phase=manager.phase
+    document.body.dataset.paused=String(menu.paused)
+    menu.lights()
     if(hud.draw(s,now) && hud.debug) {
       const {memory,render}=renderer.info
       const metrics=hud.frames
@@ -171,6 +219,8 @@ async function boot() {
     if(benchmark) document.body.dataset.profile=JSON.stringify({
       view:rig.view,eye:camera.position.toArray(),angles:camera.rotation.toArray(),fov:camera.fov,clearance:rig.clearance,
       socket:rig.eye.toArray(),reduced:rig.reduced,sensitivity:rig.sensitivity,trip:trip.distance,best:trip.best,
+      mode:trip.mode,phase:manager.phase,outcome:trip.outcome,countdown:manager.countdown,energy:trip.energy,passed:trip.passed,
+      gate:trip.gates[trip.passed],omega:s.omega.y,
       score:trip.score,challenge:trip.challenge,finished:trip.finished,cue:cue.active,audio:cue.state,
       tick:s.tick,pos:s.position.toArray(),rotation:s.rotation.toArray(),velocity:s.velocity.toArray(),
       seconds:time,knots:s.speed*1.94384,throttle:s.throttle,steer:s.rudder,trim:s.trim,
@@ -181,10 +231,11 @@ async function boot() {
       gpuTotal,gpuSamples,gpuPeak,memory:renderer.info.memory.total,geometries:renderer.info.memory.geometries,
       textures:renderer.info.memory.textures,programs:renderer.info.memory.programs,
     })
+    if(loading) manager.ready()
     el('message').hidden=true
     document.body.dataset.state='ready'
     requestAnimationFrame(render)
   }
   requestAnimationFrame(render)
 }
-void boot().catch(error=>{console.error(error);fail('Could not start free ride.')})
+void boot().catch(()=>fail('Unable to initialize graphics or load the S76.'))

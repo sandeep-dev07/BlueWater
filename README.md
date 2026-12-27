@@ -1,6 +1,6 @@
 # BLUEWATER
 
-Phase 06 opens on [S76 free ride](http://localhost:5173/) in Big Wave. Press **C** to change view or **Esc** for settings, controls and the optional ring run. The [Phase 03 inspector](http://localhost:5173/?boat), [Phase 02 breaker](http://localhost:5173/?sea=big), [Phase 01 Swell view](http://localhost:5173/?sea=swell&view=surface) and [Phase 00 diagnostics](http://localhost:5173/diagnostics.html) remain available.
+Open [BLUEWATER](http://localhost:5173/) and choose a ride with the arrow keys and Enter or click a mode. Press **C** to change view or **Esc** to pause, see the controls and change settings. The [Phase 03 inspector](http://localhost:5173/?boat), [Phase 02 breaker](http://localhost:5173/?sea=big), [Phase 01 Swell view](http://localhost:5173/?sea=swell&view=surface) and [Phase 00 diagnostics](http://localhost:5173/diagnostics.html) remain available.
 
 ## Run on Windows
 
@@ -11,7 +11,13 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-## Free ride
+## Modes
+
+**Big Wave Challenge** gives you two minutes to keep the hull and momentum intact. Hold W and steer towards the shoulder arrow. Use Shift to build speed up the face. Brace with Space on hard entries. Carve across steep water and link clean landings within six seconds to build a multiplier up to 3×. Leaving the breakers, idling and getting caught in whitewater drain momentum. The results show your scored distance, top speed, face and crest time, controlled air, landings and crashes.
+
+**Time Trial** gives you 60 seconds to pass eight numbered gates in order. Pass between the orange buoys in the forward direction. Look for the teal pair to plan your next turn. Circle back to the approach side if you miss. The clock starts after the three starting lights. Each restart rotates the course automatically.
+
+**Free Ride** starts immediately. Pick a heading, explore, reverse, or change the sea whenever you want.
 
 [Calm](http://localhost:5173/?ride&sea=calm) · [Swell](http://localhost:5173/?ride&sea=swell) · [Big Wave](http://localhost:5173/?ride&sea=big)
 
@@ -33,9 +39,9 @@ Start with Calm to learn the handling. Hold W to accelerate. In Big Wave, reset 
 | P | Toggle frame timing and rendering statistics |
 | F | Enter or exit fullscreen |
 
-Tab and Shift+Tab move through the menu. Use Enter or Space to activate a control and the arrow keys to adjust a selection or slider. Settings include camera selection, drone sensitivity, reduced motion, ring sound, debug instruments and fullscreen. Reduced motion levels the horizon, fixes FOV, softens pitch changes and disables lens drops. Camera sensitivity, reduced motion and ring sound are saved locally when available.
+Tab and Shift+Tab move through the menu. Use Enter or Space to activate a control and the arrow keys to adjust a selection or slider. Settings include camera selection, drone sensitivity, reduced motion, event sounds, debug instruments and fullscreen. Reduced motion levels the horizon, fixes FOV, softens pitch changes and disables lens drops. Successful records, camera sensitivity, reduced motion and event sound preferences stay in this browser.
 
-The chart is north-up. Cyan shows heading, the dotted line is your recent course and pale blue curves show nearby breaking crests. Each range ring is 50 m. The wave reading estimates the height between the local trough and crest. In **Ring run**, follow gold markers for 90 seconds. Each target reached within 10 m earns one point. Esc pauses the countdown and checkpoint sound. Choose **Return to free ride** in the menu to leave the challenge.
+The chart is north-up. Cyan shows heading, the dotted line is your recent course and pale blue curves show nearby breaking crests. Each range ring is 50 m. The wave reading estimates the height between the local trough and crest. Esc pauses the countdown and event sounds. Choose **Choose mode** to return to the selector.
 
 Free ride uses Rapier 3D WASM at 120 Hz. Try turning hard after five seconds of throttle in Calm to see the two wake arms follow the old course. Braking stops new prop wash. In Big Wave, hard landings briefly scatter water across the edges of the view. See the [phase record](docs/PHASE_STATUS.md) for tuning and verification.
 
@@ -77,7 +83,10 @@ Run these commands from a second terminal with the development server active. Th
 | `pnpm ride:check` | Drive with keyboard events, check braking, reverse, pause, input clearing, reset, crest and landing, then profile a 20-second live run. |
 | `pnpm ride:check --fallback` | Exercise the same controls on the reduced WebGL2 renderer. |
 | `pnpm camera:check` | Reproduce four views, the 720p chase and pause/settings captures at the same Big Wave instant. |
-| `pnpm camera:check --live` | Verify camera controls, keyboard menu, pause, ring sound, HUD, resize, fullscreen and driving controls. |
+| `pnpm camera:check --live --draft` | Verify camera controls, keyboard menu, pause, gate sound, HUD, resize, fullscreen and driving controls. |
+| `pnpm modes:check` | Exercise all modes with controlled browser frame times. Refresh screenshots and replay fixtures in docs/phase-07. |
+| `pnpm modes:check --live` | Run two minutes of survival on the browser clock and check restart. |
+| `pnpm modes:check --fallback` | Check a gate race, idle loss and WebGL context loss in hardware WebGL2. |
 | `pnpm camera:check --fallback` | Check all fixed views on WebGL2, saving images under test-results. |
 | `pnpm camera:check --touch --draft` | Exercise two simultaneous inputs in a touch-emulated Chrome viewport. |
 | `pnpm wake:check` | Measure 30 seconds of Big Wave at Balanced with GPU timestamps when supported. |
@@ -96,6 +105,16 @@ Run these commands from a second terminal with the development server active. Th
 
 Use `pnpm preview` after building to serve the compiled site at [localhost:4173](http://localhost:4173/). Stop a local server with Ctrl+C.
 
+## Reproduce a run
+
+Use **Save input replay** in Pause or Results. The JSON contains the initial sea, seeds, fixed-tick input changes, event log and final measurements. For a local replay, set the file path in PowerShell and run the simulation test. It reconstructs the ride from controls and checks the events and outcome.
+
+```powershell
+$env:BLUEWATER_REPLAY = 'docs/phase-07/trial-2.json'
+pnpm test tests/simulation/replay.test.mjs
+Remove-Item Env:BLUEWATER_REPLAY
+```
+
 ## Project map
 
-Free ride starts in [ride.ts](src/gameplay/ride.ts). The [boat simulation](src/boat/Simulation.ts) reads [helm input](src/input/Helm.ts) at a [fixed rate](src/core/FixedStep.ts). The shared waves, procedural textures, TSL graph and grid live in `src/ocean`. The prototype entry point is `src/prototype.ts`. The earlier diagnostic entry point is `src/main.ts`. See the [technical specification](docs/TECH_SPEC.md) and [phase record](docs/PHASE_STATUS.md) for scope, timings and visual evidence.
+The game starts in [ride.ts](src/gameplay/ride.ts). The [mode manager](src/gameplay/ModeManager.ts) handles transitions and input recording. The [voyage rules](src/gameplay/Voyage.ts) track scores and gate crossings. The [boat simulation](src/boat/Simulation.ts) reads [helm input](src/input/Helm.ts) at a [fixed rate](src/core/FixedStep.ts). The shared waves, procedural textures, TSL graph and grid live in `src/ocean`. The prototype entry point is `src/prototype.ts`. The earlier diagnostic entry point is `src/main.ts`. See the [technical specification](docs/TECH_SPEC.md) and [phase record](docs/PHASE_STATUS.md) for scope, timings and visual evidence.

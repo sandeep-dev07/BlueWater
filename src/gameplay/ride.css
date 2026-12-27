@@ -108,3 +108,89 @@ input[type=range] { width:100%; margin:.8rem 0 0; cursor:pointer }
 }
 @media(pointer:coarse) { footer { bottom:88px } #tips { display:none } }
 @media(pointer:coarse) and (max-height:540px) { .gauge,.plotter { width:110px } #challenge { top:0 } }
+
+body:is([data-phase=Menu],[data-phase=Boot],[data-phase=Recovery],[data-phase=Results]) :is(#hud,#touch,#lights) { display:none }
+#message { z-index:4; text-align:center; transform:translate(-50%,-40%); padding:1.5rem; max-width:400px }
+#message button { margin:.6rem auto }
+#launch {
+  width:100vw; background:linear-gradient(90deg,#011924fa 0%,#022438e3 27%,#04243855 55%,transparent 77%),
+    linear-gradient(0deg,#01142188,transparent 45%); box-shadow:none
+}
+#launch::backdrop { background:transparent; backdrop-filter:none }
+.start { min-height:100%; display:flex; flex-direction:column; justify-content:center;
+  padding:4vh 0 4vh clamp(28px,6vw,134px); width:min(51vw,850px) }
+.class,.quick { display:flex; align-items:center; gap:.7rem }
+.class { color:var(--aqua); font:bold italic .93rem Bahnschrift,sans-serif; letter-spacing:.2em }
+.class span { width:2.1rem; height:1px; background:currentColor }
+#brand { margin:.17em 0 .57em; font:italic 950 clamp(48px,6.1vw,114px)/1 "Segoe UI Black","Arial Black",sans-serif;
+  letter-spacing:-.065em; text-shadow:0 4px 24px #001b3377; transform:skew(-4deg); width:max-content }
+#brand span { color:var(--aqua) }
+.choose { font:bold .81rem Bahnschrift,"Segoe UI",sans-serif; letter-spacing:.22em; text-transform:uppercase; color:#d6e7ef; margin:0 0 1rem }
+.courses,#lesson,.quick { width:min(100%,28rem) }
+.courses { display:grid; gap:.58rem }
+.courses button { text-align:left; justify-content:flex-start; gap:1.1rem; padding:.95rem 1.18rem;
+  border-radius:.72rem; background:#041c2bd1; border-color:#c6eaff52; transition:background .14s }
+.courses button:is(:hover,:focus) { background:var(--aqua); color:var(--ink); border-color:var(--aqua) }
+.courses button:focus-visible { outline-color:#f2ffff }
+.courses svg { flex:none; width:2.05rem; height:2.05rem; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
+.courses b { margin-left:auto; font:normal 2rem/1 "Segoe UI",sans-serif }
+.courses strong { display:block; font:700 1.26rem/1.32 "Segoe UI",sans-serif; letter-spacing:-.025em }
+.courses small { font-size:.87rem; font-weight:550; opacity:.84 }
+#lesson { margin:1.25rem 0 1.6rem; min-height:4.4em; line-height:1.45; color:#edfaff; text-shadow:0 1px 5px #00101a }
+.quick { font-size:.9rem; font-weight:600; gap:.45rem; white-space:nowrap }
+#sea:disabled { cursor:default; background:#041e2cd9 }
+#challenge { min-width:13rem; white-space:nowrap; line-height:1.45; top:0 }
+#guide,#event { color:var(--aqua); font-weight:650; font-size:.92em }
+#guide { margin-top:.18rem }
+#event { position:absolute; top:calc(100% + .55rem); left:50%; transform:translateX(-50%);
+  background:#031c2be8; padding:.38rem .86rem; color:#ffda93; border-radius:1rem }
+.hull { justify-content:space-between }
+#energy.low::-webkit-meter-optimum-value { background:#ff8666 }
+#lights { position:fixed; pointer-events:none; left:50%; top:39%; transform:translate(-50%,-50%);
+  text-shadow:0 4px 18px #001320; font:900 italic clamp(64px,7vw,124px)/1 "Segoe UI",sans-serif }
+#result { border-top:1px solid var(--edge); padding-top:.7em }
+#total { color:var(--aqua); font:bold italic 2.3rem/1.1 Bahnschrift,"Segoe UI",sans-serif }
+#record { color:var(--amber); margin:.35em 0 }
+body[data-phase=Results] #reset { order:-1; color:var(--ink); background:var(--aqua) }
+body[data-phase=Results] .menu { padding-top:1.8rem }
+body[data-phase=Results] h1 { margin-top:.65em }
+body[data-phase=Results] #breakdown { gap:.22em }
+body[data-phase=Results] :is(#rules,details) { display:none }
+body[data-phase=Results] #overlay::backdrop { backdrop-filter:blur(1px); background:#011d2d33 }
+@media(max-width:960px) {
+  .start { width:min(94vw,510px) }
+  #launch { background:linear-gradient(90deg,#021e31fc,#021e31cc 40%,#01223d33) }
+  #notice { max-width:62vw; white-space:normal; text-align:center }
+}
+@media(max-width:1150px) {
+  #challenge { top:57px }
+  #notice { max-width:42vw; white-space:normal; text-align:center; bottom:28vh }
+}
+@media(max-width:640px),(max-height:540px) {
+  #brand { font-size:min(12vw,52px); margin-bottom:.34em }
+  .start { padding:1.35rem 1.1rem; width:min(100vw,455px) }
+  .quick,.class,#lesson { font-size:.84rem }
+  #lesson { margin:.75rem 0 }
+  .courses button { padding:.54rem .8rem; gap:.65rem }
+  .courses strong { font-size:1.12rem }
+  #challenge { top:52px; font-size:.82rem; line-height:1.21; min-width:12rem }
+  #notice { max-width:90vw; bottom:20vh }
+  #lights { top:53% }
+}
+@media(max-height:540px) {
+  .class,.quick,.choose { display:none }
+  .start { padding-block:10px }
+  #challenge { top:0 }
+  #notice { max-width:52vw }
+}
+@media(max-width:760px) {
+  #challenge { top:50px }
+  #event { max-width:95vw; white-space:normal; width:max-content }
+  #notice { bottom:24vh }
+}
+@media(max-width:490px) {
+  #challenge { top:55px }
+  #mode { max-width:6rem }
+  .quick { white-space:normal; flex-wrap:wrap }
+}
+@media(prefers-reduced-motion:reduce) { .courses button { transition:none } }

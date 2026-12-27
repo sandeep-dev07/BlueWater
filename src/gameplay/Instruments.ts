@@ -1,6 +1,7 @@
 import type { BoatState } from '../boat/BoatState'
 import { period, type BreakerFrame } from '../ocean/BreakingWave'
-import { challengeSeconds, type Voyage } from './Voyage'
+import { challengeSeconds, trialSeconds, type Voyage } from './Voyage'
+import { modes } from './ModeManager'
 import { viewNames, type CameraRig } from './CameraRig'
 
 export const el=(id:string)=>document.getElementById(id)!
@@ -80,17 +81,31 @@ export class Instruments {
     set('distance',metres(trip.distance))
     set('best',knots(trip.best)+' kn')
     set('seaName',seas[frame.field.sea])
-    set('mode',trip.challenge?'Ring run':'Free ride')
-    set('clock',duration(trip.challenge?Math.ceil(Math.max(0,challengeSeconds-s.seconds)):s.seconds))
+    set('mode',modes[trip.mode])
+    const seconds=trip.mode==='free'?s.seconds:Math.ceil(Math.max(0,
+      (trip.challenge?challengeSeconds:trialSeconds)-s.seconds))
+    set('clock',duration(seconds))
     set('viewName',viewNames[rig.view])
     document.body.dataset.view=rig.view
-    el('challenge').hidden=!trip.challenge
-    if(trip.challenge) {
-      const gate=trip.rings[trip.score]
-      el('health').setAttribute('value',String(s.health))
-      set('condition',s.capsized?'Capsized':'Hull '+Math.ceil(s.health)+'%')
-      set('score',trip.score+(trip.score===1?' ring':' rings'))
-      set('range',gate?metres(Math.hypot(gate.x-s.position.x,gate.z-s.position.z)):'Finish')
+    el('challenge').hidden=trip.mode==='free'
+    el('integrity').hidden=!trip.challenge
+    const seaButton=el('sea') as HTMLButtonElement
+    seaButton.disabled=trip.mode!=='free'
+    seaButton.title=seaButton.disabled?'Fixed sea for this event':'Change sea state'
+    if(trip.mode!=='free') {
+      if(trip.challenge) {
+        el('health').setAttribute('value',String(s.health))
+        el('energy').setAttribute('value',String(trip.energy))
+        el('energy').classList.toggle('low',trip.energy<25)
+        set('condition',s.capsized?'Capsized':'Hull '+Math.ceil(s.health)+'%')
+        set('score',trip.score.toLocaleString()+' pts')
+        set('range',trip.combo.toFixed(2)+'×')
+      } else {
+        const gate=trip.gates[trip.passed]
+        set('score','Gate '+Math.min(trip.passed+1,trip.gates.length)+' / '+trip.gates.length)
+        set('range',gate?metres(Math.hypot(gate.x-s.position.x,gate.z-s.position.z)):'Finish')
+      }
+      this.guidance(s)
     }
     if(this.sampled<0 || s.seconds-this.sampled>=.35) {
       this.sampled=s.seconds
@@ -102,6 +117,34 @@ export class Instruments {
     el('debug').hidden=!this.debug
     this.chart(s)
     return true
+  }
+
+  private guidance(s:BoatState) {
+    const {trip,frame}=this
+    const {x,z}=s.position,q=s.rotation
+    let target:{x:number,z:number}|undefined=trip.gates[trip.passed]
+    let label='Gate '+(trip.passed+1)
+    let feedback=s.tick<trip.until?trip.action:''
+    if(trip.challenge) {
+      const along=x*frame.fx+z*frame.fz
+      const i=Math.floor((along-frame.travel(s.seconds))/period)
+      const side=x*frame.fz-z*frame.fx
+      const shoulder=side<0?-27:27
+      target=frame.world(shoulder,frame.axis(shoulder,s.seconds,i).crest)
+      label='Shoulder'
+      if(!feedback) feedback=s.wash>.35?'Whitewater  ·  Steer clear':Math.abs(side)>80?'Return to the breakers':
+        trip.ahead?'Outrunning the wash':trip.onCrest?'Crest ride':trip.onFace?'Steep face':
+        s.airborne?'Space  ·  Brace for landing':s.throttle<.12?'Hold throttle to keep momentum':''
+    }
+    set('event',feedback)
+    el('event').hidden=!feedback
+    if(!target) { set('guide','Course complete');return }
+    const heading=Math.atan2(-2*(q.x*q.z+q.w*q.y),1-2*(q.x*q.x+q.y*q.y))
+    const angle=Math.atan2(target.x-x,z-target.z)-heading
+    const diff=Math.atan2(Math.sin(angle),Math.cos(angle))
+    const arrow=Math.abs(diff)<.15?'↑':Math.abs(diff)>2.6?'↶':diff<0?'↖':'↗'
+    set('guide',arrow+'  '+(trip.challenge?label+'  '+metres(Math.hypot(target.x-x,target.z-z)):
+      Math.abs(diff)>2.6?'Turn back':Math.abs(diff)<.15?'On course':diff<0?'Port  ·  Left':'Starboard  ·  Right'))
   }
 
   private chart(s:BoatState) {
@@ -130,10 +173,10 @@ export class Instruments {
     }
     el('crestLine').setAttribute('d',path)
     for(let i=0;i<2;i++) {
-      const ring=trip.rings[trip.score+i]
+      const ring=trip.gates[trip.passed+i]
       const dot=el(i?'nextRing':'ring')
-      dot.style.display=trip.challenge && ring?'':'none'
-      if(!trip.challenge || !ring) continue
+      dot.style.display=trip.mode==='trial' && ring?'':'none'
+      if(trip.mode!=='trial' || !ring) continue
       const dx=ring.x-x, dz=ring.z-z
       const k=i?scale:Math.min(scale,61/Math.max(1,Math.hypot(dx,dz)))
       dot.setAttribute('cx',String(dx*k))

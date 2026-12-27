@@ -5,7 +5,7 @@ import { initPhysics, Simulation } from '../../src/boat/Simulation'
 import { BreakerFrame } from '../../src/ocean/BreakingWave'
 import { WaveField } from '../../src/ocean/WaveField'
 import { CameraRig, Spring, views } from '../../src/gameplay/CameraRig'
-import { Voyage, challengeSeconds } from '../../src/gameplay/Voyage'
+import { Voyage, trialSeconds } from '../../src/gameplay/Voyage'
 import { duration, FrameWindow, metres, waveHeight } from '../../src/gameplay/Instruments'
 
 beforeAll(initPhysics)
@@ -92,7 +92,7 @@ it('keeps drone input and view switching out of the fixed-step trace, including 
   const setupBoat=()=>new Simulation(new BreakerFrame(new WaveField('calm')))
   const a=setupBoat(),b=setupBoat(),{rig,hull,camera}=setup()
   const log=new Voyage()
-  log.reset(b.state,b.frame)
+  log.reset(b.state,b.frame,'free')
   for(let i=0;i<1800;i++) {
     const input={...idle,gas:i<1000,steer:i>500 && i<700?-1:0,brake:i>=1000}
     a.step(input)
@@ -133,16 +133,16 @@ it('resets from drone to the original chase, pins the horizon and fixes FOV unde
   expect(camera.fov).toBe(72)
 })
 
-it('scores a ring once and stops the clock at the time limit',()=>{
+it('scores a buoy gate once and stops the clock at the time limit',()=>{
   const boat=new Simulation(new BreakerFrame(new WaveField('calm')))
   const run=new Voyage(), s=boat.state
-  run.reset(s,boat.frame,true)
+  run.reset(s,boat.frame,'trial')
   for(let i=0;i<820;i++) {
     boat.step({...idle,gas:true})
     run.step(s)
   }
   expect(run.score).toBe(1)
-  s.tick=challengeSeconds*120
+  s.tick=trialSeconds*120
   run.step(s)
   expect(run.finished).toBe(true)
   const distance=run.distance
@@ -150,7 +150,7 @@ it('scores a ring once and stops the clock at the time limit',()=>{
   expect(run.step(s)).toBe(false)
   expect(run.distance).toBe(distance)
   boat.reset()
-  run.reset(s,boat.frame,false)
+  run.reset(s,boat.frame,'free')
   expect(run.finished).toBe(false)
   expect(run.score).toBe(0)
   expect(run.distance).toBe(0)

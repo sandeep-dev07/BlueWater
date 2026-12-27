@@ -1,3 +1,51 @@
+# Phase 07 — 27 December 2026
+
+[Play locally](http://localhost:5173/) · [Mode selector](phase-07/menu.jpg) · [Challenge](phase-07/challenge.jpg) · [Buoys](phase-07/buoys.jpg) · [Turn](phase-07/bend.jpg) · [Time splits](phase-07/finish.jpg) · [Survival](phase-07/survival.jpg) · [Loss](phase-07/loss.jpg)
+
+## Choose a ride
+
+The [mode manager](../src/gameplay/ModeManager.ts) owns Boot, Menu, Loading, Playing, Paused, Results and Recovery. The game initializes the renderer, boat and physics once. Loading resets the boat, simulation clock, wake, spray, camera, trip and input recording, then renders the starting position. Selecting a mode from the keyboard or with a pointer enters the same ride loop. Esc pauses and resumes. R starts another attempt. Returning to the selector ends the current attempt.
+
+**Free Ride** starts on the first simulation tick, with open steering, braking, reverse and the sea selector. It has no course, countdown, forced route or end time. The direct [Free Ride](http://localhost:5173/?ride) link still works. Timed modes use a three-second start sequence on the fixed clock. The boat, water and scoring wait for all 360 ticks. Pausing stops countdown, simulation, scoring and sound. A fresh frame origin excludes time spent paused.
+
+**Big Wave Challenge** lasts 14,400 gameplay ticks. The shoulder arrow points towards an oncoming breaker. The changing hull contact, slope, crest distance, yaw rate and relative direction decide which actions qualify. Momentum is an arcade resource separate from the existing hull health. Steep faces, crests, staying ahead of whitewater and clean landings replenish it. Idle drift, whitewater and leaving the breaker field drain it. The run ends on lost momentum, a disabled hull or two minutes of survival.
+
+- Forward travel under control earns 0.55 points per metre of water contact and 9 points per m/s of new top speed. Passive drift, braking and reverse do not earn those points.
+- Wet, upright riding on a steep face earns 43 points per second, rising to 135 on a breaking shoulder. Crest riding earns another 160 per second. Staying in front of the moving wash earns 95 per second.
+- Sustained steering with real yaw on a steep face or crest earns a carve bonus with a two-second cooldown. Air time counts only when an upright takeoff leads to a controlled landing after at least 0.32 seconds. Linking these actions within six seconds builds up to a 3× multiplier.
+- A capsize costs 350 points and 28 momentum once per inversion. A severe tilted landing costs 180 points and 16 momentum. Both break the combo. The existing hull assistance handles physical recovery. Spray alone never triggers a crash. The boat, wave, engine, trim, gravity and righting force implementations are unchanged.
+
+**Time Trial** replaces the short ring exercise. The first numbered gate is 72 m away. Seven 116 m legs follow, with 30 m between buoy centres across each gate. Each pair rotates to bisect the incoming and outgoing directions. Cross between the orange markers in order, heading forward through the gate plane. Teal floats preview the next turn. A swept segment test uses the same orientation and span as the marker geometry. A miss requires another forward approach. The final valid crossing wins even on the last tick of the 60-second limit.
+
+Three sets of curved legs rotate on each new attempt, including R and Play again. Pause keeps the current course. The selector and HUD do not display course names or a route picker. All three courses have 884 m between start and finish through the gate centres and share a single fastest-time record.
+
+## Local saves and verification
+
+Settings, the next course, the best successful survival score and the fastest completed race stay in the versioned `bluewater.rides` browser record. The loader validates fields, migrates earlier camera settings and falls back to in-memory defaults if storage fails. There is no network leaderboard. Graphics loss stops input and audio, retains access to the current replay and offers a fresh start.
+
+The **Save input replay** button exports the initial sea, wave and course seeds, input changes indexed by fixed tick, event log and final state. The [test driver](../tests/simulation/replay.test.mjs) re-runs the physics and compares the results. It requires exact input changes, events, scores, ticks and outcomes. Continuous measurements allow rounding differences below 0.0000000005 between Chrome and Node. See [replay instructions](../README.md#reproduce-a-run).
+
+The [browser check](../tools/bench/modes.mjs) sends key events and uses controlled frame timestamps to reproduce the same 120 Hz simulation. Its steering logic is confined to tests. Chrome on hardware WebGPU produced these captures from seed `0xb10e`.
+
+| Replay | Ticks | Outcome |
+| --- | ---: | --- |
+| [Time Trial](phase-07/trial.json) | 5,664 | 8 gates in 47.20 s |
+| [Time Trial](phase-07/trial-2.json) | 5,677 | 8 gates in 47.31 s |
+| [Time Trial](phase-07/trial-3.json) | 5,710 | 8 gates in 47.58 s |
+| [Big Wave Challenge](phase-07/wave.json) | 14,400 | 4,856 points with 48 input changes |
+
+An intentional idle attempt lost momentum at tick 1,997 with zero points. Restart restored full health, full momentum, zero score, no wake and a fresh countdown. Tests also covered pausing during the start and after a gate, duplicate crossings, malformed saves and record persistence.
+
+## Verification on this laptop
+
+- `pnpm modes:check --live` held W and D through a separate full challenge with the normal browser clock. It finished at tick 14,400 with 13,242 points, 32.7 momentum and 123.61 wall seconds including the three-second countdown. The fixed-step cap dropped 87 ticks in the first 30 seconds and none after that. The clock counted only simulated ticks. The restart check passed.
+- `pnpm modes:check --fallback` identified the RTX 3050 A through hardware WebGL2, completed the first course at tick 5,664, reproduced the idle loss and recovered from an induced WebGL context loss. The WebGPU run exercised the recovery UI with a synthetic loss event. Physical GPU removal was not tested.
+- `pnpm camera:check --live --draft` checked four views, drone orbit, both turns, reverse, resize, fullscreen, keyboard navigation, pause, gate sound and resume. Browser checks reported no page or console errors.
+- `pnpm test --disableConsoleIntercept` passed 70 tests in nine files. These include all four saved input logs, a controlled capsize and physical recovery, force and camera regressions, and identical race timing at 30, 60 and 144 FPS.
+- `pnpm build` passed strict TypeScript and Vite. The existing large bundle warning remains for the shared graphics code and the ride bundle containing Rapier.
+
+---
+
 # Phase 06 — 27 December 2026
 
 [Free ride](http://localhost:5173/) · [1280 × 720 HUD](phase-06/chase-720.jpg) · [Pause menu](phase-06/menu.jpg) · [Settings](phase-06/settings.jpg) · [Debug instruments](phase-06/debug.jpg) · [Ring run](phase-06/rings.jpg)

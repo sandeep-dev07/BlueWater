@@ -1,43 +1,85 @@
-import type { BoatState } from '../boat/BoatState'
+import { BoatConfig } from '../boat/BoatConfig'
 import type { Helm } from '../input/Helm'
 import type { CameraRig,View } from './CameraRig'
 import { viewNames } from './CameraRig'
 import { duration, el, knots, metres, type Instruments } from './Instruments'
-import type { GateCue, Voyage } from './Voyage'
+import { modes, type Mode, type ModeManager } from './ModeManager'
+import { readRecords, persist, updateBest } from './Records'
+import type { GateCue, Outcome } from './Voyage'
 
 const input=(id:string)=>el(id) as HTMLInputElement
+const lessons={
+  free:'Explore at your own pace. Change the sea at the top right or press C to switch views.',
+  wave:'Keep momentum for two minutes. Steer towards the shoulders, carve across steep faces and outrun the whitewater.',
+  trial:'Pass between the orange buoys in order. Aim at the number and watch for the next pair in teal.',
+}
+const tips={
+  free:'Hold S to brake, then reverse. Press Space to brace or Shift with throttle for extra trim.',
+  wave:'Hold W and follow the shoulder arrow. Boost with Shift into a climb, then ease off and land upright. Link carves and clean jumps within six seconds for up to 3×. Drifting away drains momentum.',
+  trial:'Cross each gate from the starting side. Miss one? Circle back and approach it again before time runs out.',
+}
+const titles:Record<Outcome,string>={
+  survived:'You survived',swamped:'Out of momentum',wrecked:'Hull disabled',timeout:'Time’s up',finished:'Course complete',
+}
+const split=(ticks:number)=>(ticks/BoatConfig.hz).toFixed(2)+' s'
+
+export function download(game:ModeManager) {
+  const file=new Blob([JSON.stringify(game.trace())],{type:'application/json'})
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(file)
+  link.download='bluewater-'+game.trip.mode+'-'+game.sim.state.tick+'.json'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
 
 export class Menu {
-  paused=false
   skipDelta=true
   private readonly dialog=el('overlay') as HTMLDialogElement
+  private readonly launch=el('launch') as HTMLDialogElement
   private readonly canvas=document.querySelector('canvas')!
+  private readonly records=readRecords(matchMedia('(prefers-reduced-motion: reduce)').matches)
   private fullscreenExit=false
-  constructor(private readonly helm:Helm,private readonly trip:Voyage,private readonly rig:CameraRig,
-              private readonly hud:Instruments,private readonly s:BoatState,private readonly cue:GateCue,
-              reset:(challenge?:boolean)=>void) {
+  private readonly s
+  private readonly trip
+  get paused() { return this.game.phase!=='Playing' && this.game.phase!=='Loading' }
+
+  constructor(private readonly helm:Helm,private readonly game:ModeManager,private readonly rig:CameraRig,
+              private readonly hud:Instruments,private readonly cue:GateCue,private readonly reset:()=>void) {
+    this.s=game.sim.state
+    this.trip=game.trip
+    const pref=this.records
+    game.nextCourse=pref.nextCourse
     const reduced=input('reduced'), slider=input('sensitivity'), sounds=input('sounds')
-    reduced.checked=matchMedia('(prefers-reduced-motion: reduce)').matches
-    try {
-      const pref=JSON.parse(localStorage.getItem('bluewater.view')??'{}')
-      if(typeof pref.reduced==='boolean') reduced.checked=pref.reduced
-      if(typeof pref.sounds==='boolean') sounds.checked=pref.sounds
-      if(Number.isFinite(pref.speed)) slider.value=String(pref.speed)
-    } catch { /* Settings remain usable when browser storage is disabled. */ }
+    reduced.checked=pref.reduced
+    sounds.checked=pref.sounds
+    slider.value=String(pref.speed)
     const apply=()=>{
-      rig.reduced=reduced.checked
-      rig.sensitivity=slider.valueAsNumber/100
+      rig.reduced=pref.reduced=reduced.checked
+      pref.sounds=sounds.checked
+      pref.speed=slider.valueAsNumber
+      rig.sensitivity=pref.speed/100
       el('multiplier').textContent=rig.sensitivity.toFixed(2)+'×'
+      persist(pref)
     }
     apply()
-    for(const option of [slider,sounds,reduced]) option.oninput=()=>{
-      apply()
-      try {
-        localStorage.setItem('bluewater.view',JSON.stringify({
-          reduced:rig.reduced,sounds:sounds.checked,speed:slider.valueAsNumber,
-        }))
-      } catch { /* In-memory preference only. */ }
-    }
+    for(const option of [slider,sounds,reduced]) option.oninput=apply
+    this.launch.oncancel=e=>e.preventDefault()
+    const choices=Array.from(this.launch.querySelectorAll<HTMLButtonElement>('[data-mode]'))
+    choices.forEach((button,i)=>{
+      const mode=button.dataset.mode as Mode
+      button.onclick=()=>this.start(mode)
+      button.onfocus=button.onmouseenter=()=>{el('lesson').textContent=lessons[mode]}
+      button.onmouseleave=()=>{
+        const active=choices.find(b=>b===document.activeElement)
+        if(active) el('lesson').textContent=lessons[active.dataset.mode as Mode]
+      }
+      button.onkeydown=e=>{
+        if(e.key!=='ArrowDown' && e.key!=='ArrowUp') return
+        e.preventDefault()
+        choices[(i+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length]!.focus()
+      }
+    })
+    el('trace').onclick=()=>download(game)
     const view=el('view') as HTMLSelectElement
     view.onchange=()=>this.setView(view.value as View)
     input('stats').onchange=()=>{hud.debug=input('stats').checked}
@@ -52,8 +94,8 @@ export class Menu {
     el('back').onclick=()=>this.home()
     el('pause').onclick=()=>this.pause(true)
     el('resume').onclick=()=>this.pause(false)
-    el('reset').onclick=()=>reset()
-    el('modeSwitch').onclick=()=>reset(!trip.challenge)
+    el('reset').onclick=()=>this.start(this.trip.mode)
+    el('modeSwitch').onclick=()=>this.select()
     el('camera').onclick=()=>{
       this.setView()
       this.canvas.focus()
@@ -64,7 +106,7 @@ export class Menu {
       if(!document.fullscreenElement && !this.fullscreenExit && !this.paused) this.pause(true)
       this.fullscreenExit=false
     })
-    helm.bind(value=>value===undefined?this.toggle():this.pause(value),()=>reset(),()=>this.paused)
+    helm.bind(value=>value===undefined?this.toggle():this.pause(value),()=>{if(game.phase!=='Menu') this.start(this.trip.mode)},()=>this.paused)
     rig.bind(this.canvas,()=>this.paused)
     window.addEventListener('keydown',e=>{
       if(e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
@@ -84,43 +126,124 @@ export class Menu {
   }
 
   private toggle() {
-    if(this.paused && !el('preferences').hidden) this.home()
-    else if(!this.trip.finished) this.pause(!this.paused)
+    if(this.game.phase==='Paused' && !el('preferences').hidden) this.home()
+    else if(this.game.phase==='Results') this.select()
+    else this.pause(!this.paused)
   }
 
   private home() {
-    const finished=this.trip.finished
-    el('title').textContent=finished?'Run complete':'Ride paused'
+    const {trip,s}=this
+    const finished=trip.finished
+    el('title').textContent=trip.outcome?titles[trip.outcome]:'Ride paused'
     el('preferences').hidden=true
     el('mainMenu').hidden=false
-    el('resume').hidden=finished
-    el('reset').textContent=finished?'Run again':'Reset ride   (R)'
-    el('modeSwitch').textContent=this.trip.challenge?'Return to free ride':'Start ring run'
-    const score=this.trip.challenge?this.trip.score+' rings  ·  ':''
-    el('summary').textContent=score+duration(this.s.seconds)+'  ·  '+metres(this.trip.distance)+
-      '  ·  Best '+knots(this.trip.best)+' kn'
+    el('resume').hidden=el('settings').hidden=finished
+    el('result').hidden=!finished
+    el('reset').textContent=finished?'Play again   (R)':'Restart   (R)'
+    el('rules').textContent=tips[trip.mode]
+    el('summary').textContent=modes[trip.mode]+'  ·  '+duration(s.seconds)+'  ·  '+metres(trip.distance)+
+      (finished && trip.challenge?'':'  ·  '+knots(trip.best)+' kn')
     el(finished?'reset':'resume').focus()
     this.dialog.scrollTop=0
   }
 
-  pause(next:boolean) {
+  private clear() {
     this.skipDelta=true
     this.helm.clear()
     this.rig.clear()
     this.hud.frames.reset()
-    this.paused=next
-    document.body.dataset.paused=String(next)
+    this.cue.quiet()
+    el('lights').hidden=true
+  }
+
+  select() {
+    this.clear()
+    this.dialog.close()
+    this.game.menu()
+    this.reset()
+    const saves=this.records
+    el('waveBest').textContent='2 min survival'+(saves.wave?'  ·  Best '+saves.wave.toLocaleString()+' pts':'')
+    el('trialBest').textContent='8 gates  ·  '+(saves.trial?'Best '+split(saves.trial):'60 seconds')
+    el('lesson').textContent=lessons.wave
+    this.launch.showModal()
+    el('pickWave').focus()
+  }
+
+  start(mode:Mode) {
+    if(this.game.phase==='Recovery' || this.game.phase==='Loading') return
+    this.clear()
+    this.launch.close()
+    this.dialog.close()
+    this.game.start(mode)
+    if(mode==='trial') {
+      this.records.nextCourse=this.game.nextCourse
+      persist(this.records)
+    }
+    this.reset()
+    document.title='BLUEWATER · '+modes[mode]
+    this.canvas.focus({preventScroll:true})
+    this.cue.unlock(mode!=='free' && input('sounds').checked)
+    if(mode!=='free') this.hud.message(mode==='wave'?'Hold W  ·  Follow the shoulder  ·  Shift to boost':
+      'Hold W  ·  Aim between the orange buoys',1)
+  }
+
+  pause(next:boolean) {
+    if(next && this.game.phase==='Loading') this.game.ready()
+    if(this.game.phase!==(next?'Playing':'Paused')) return
+    this.clear()
+    this.game.pause(next)
     if(next) {
-      this.cue.quiet()
-      if(!this.dialog.open) {
-        this.dialog.showModal()
-        this.home()
-      }
+      this.dialog.showModal()
+      this.home()
     } else {
       this.dialog.close()
       this.canvas.focus({preventScroll:true})
-      if(!this.trip.challenge || !input('sounds').checked) this.cue.quiet()
-      this.cue.unlock(this.trip.challenge && input('sounds').checked)
+      this.cue.unlock(this.trip.mode!=='free' && input('sounds').checked)
+    }
+  }
+
+  results() {
+    this.clear()
+    const {trip,s,records}=this
+    const best=updateBest(records,trip)
+    const saved=persist(records)
+    const wave=trip.challenge
+    const win=trip.outcome==='finished' || trip.outcome==='survived'
+    const stat=wave?records.wave.toLocaleString()+' pts':split(records.trial)
+    el('total').textContent=wave?trip.score.toLocaleString()+' pts':win?split(s.tick):trip.passed+' / '+trip.gates.length+' gates'
+    el('record').textContent=(best?'New personal best':win?'Personal best  ·  '+stat:
+      trip.outcome==='timeout'?'Cross all eight gates in 60 seconds.':'Try linking clean landings to rebuild momentum.')+
+      (saved?'':'  ·  Saved for this tab only')
+    const rows=el('breakdown')
+    rows.replaceChildren()
+    function row(name:string,value:string) {
+      const dt=document.createElement('dt'),dd=document.createElement('dd')
+      dt.textContent=name
+      dd.textContent=value
+      rows.append(dt,dd)
+    }
+    if(wave) {
+      row('Scored distance',metres(trip.scoredDistance))
+      row('Scored top speed',knots(trip.scoredSpeed)+' kn')
+      row('Steep face',split(trip.faceTicks))
+      row('Near crest',split(trip.crestTicks))
+      row('Controlled air',split(trip.airTicks))
+      row('Clean landings',String(trip.landings))
+      row('Best combo',trip.maxCombo.toFixed(2)+'×')
+      row('Crashes',String(trip.crashes))
+    } else trip.splits.forEach((time,i)=>row('Gate '+(i+1),split(time)))
+    this.dialog.showModal()
+    this.home()
+  }
+
+  lights() {
+    const {game}=this
+    const show=game.phase==='Playing' && this.trip.mode!=='free' && this.s.seconds<.66
+    const lights=el('lights')
+    lights.hidden=!show
+    if(show) {
+      const text=game.countdown?String(Math.ceil(game.countdown/BoatConfig.hz)):'GO'
+      if(lights.textContent!==text) lights.textContent=text
     }
   }
 

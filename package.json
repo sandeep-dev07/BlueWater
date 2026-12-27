@@ -14,6 +14,7 @@
     "ride:check": "node tools/bench/ride.mjs",
     "wake:check": "node tools/bench/wake.mjs",
     "camera:check": "node tools/bench/camera.mjs",
+    "modes:check": "node tools/bench/modes.mjs",
     "baseline": "node tools/bench/baseline.mjs",
     "ocean:check": "node tools/bench/ocean.mjs",
     "ocean:flow": "node tools/bench/flow.mjs",
