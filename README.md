@@ -19,6 +19,16 @@ pnpm dev
 
 **Free Ride** starts immediately. Pick a heading, explore, reverse, or change the sea whenever you want.
 
+### Explore the islands
+
+Start in [Calm](http://localhost:5173/?ride&sea=calm) for a clear view of the coastline. Press **M** or click the name above the compass to cycle destinations. Follow the gold arrow relative to the bow. The numeric range points to a specific landmark, and the chart zooms in automatically.
+
+- **Cape Sol** has a striped lighthouse high above the cliffs. Slow down before reaching the beach.
+- **Emerald Cay** has a palm-lined lagoon. Follow the six yellow buoys into sheltered water.
+- **The Narrows** has a natural rock arch. Approach from the east or west and stay near the middle of the opening.
+
+There is open water beyond the 5 × 5 km chart. If the S76 runs aground, press **R** to return to deep water. [Island views and performance checks](docs/PHASE_STATUS.md)
+
 [Calm](http://localhost:5173/?ride&sea=calm) · [Swell](http://localhost:5173/?ride&sea=swell) · [Big Wave](http://localhost:5173/?ride&sea=big)
 
 Start with Calm to learn the handling. Hold W to accelerate. In Big Wave, reset and hold W to approach the breaking shoulder. The water can carry the boat even in neutral. The sea button cycles through all three presets over four simulation seconds. Use Esc to pause and see the controls.
@@ -36,12 +46,13 @@ Start with Calm to learn the handling. Hold W to accelerate. In Big Wave, reset 
 | R | Reset trip, health, position and ocean clock in the selected mode and sea. Return to Chase. |
 | Esc | Pause, resume or go back from Settings |
 | H | Toggle the display |
+| M | Cycle the Free Ride destination |
 | P | Toggle frame timing and rendering statistics |
 | F | Enter or exit fullscreen |
 
 Tab and Shift+Tab move through the menu. Use Enter or Space to activate a control and the arrow keys to adjust a selection or slider. Settings include camera selection, drone sensitivity, reduced motion, event sounds, debug instruments and fullscreen. Reduced motion levels the horizon, fixes FOV, softens pitch changes and disables lens drops. Successful records, camera sensitivity, reduced motion and event sound preferences stay in this browser.
 
-The chart is north-up. Cyan shows heading, the dotted line is your recent course and pale blue curves show nearby breaking crests. Each range ring is 50 m. The wave reading estimates the height between the local trough and crest. Esc pauses the countdown and event sounds. Choose **Choose mode** to return to the selector.
+The chart is north-up. Cyan shows heading, the dotted line is your recent course and pale blue curves show nearby breaking crests. Free Ride uses a variable scale. Timed modes keep the 50 m range rings. The wave reading estimates the height between the local trough and crest. Esc pauses the countdown and event sounds. Select **Choose mode** to return to the selector.
 
 Free ride uses Rapier 3D WASM at 120 Hz. Try turning hard after five seconds of throttle in Calm to see the two wake arms follow the old course. Braking stops new prop wash. In Big Wave, hard landings briefly scatter water across the edges of the view. See the [phase record](docs/PHASE_STATUS.md) for tuning and verification.
 
@@ -87,6 +98,9 @@ Run these commands from a second terminal with the development server active. Th
 | `pnpm modes:check` | Exercise all modes with controlled browser frame times. Refresh screenshots and replay fixtures in docs/phase-07. |
 | `pnpm modes:check --live` | Run two minutes of survival on the browser clock and check restart. |
 | `pnpm modes:check --fallback` | Check a gate race, idle loss and WebGL context loss in hardware WebGL2. |
+| `pnpm world:check --headless` | Capture six island views, test streaming and drive to the coast on hardware WebGPU without a visible window. Add `--draft` to leave the saved test fixtures untouched. |
+| `pnpm world:check --fallback` | Check the same scenery and physical approach using WebGL2 Safe. |
+| `pnpm world:atlas` | Regenerate the original compressed island material atlas locally. |
 | `pnpm camera:check --fallback` | Check all fixed views on WebGL2, saving images under test-results. |
 | `pnpm camera:check --touch --draft` | Exercise two simultaneous inputs in a touch-emulated Chrome viewport. |
 | `pnpm wake:check` | Measure 30 seconds of Big Wave at Balanced with GPU timestamps when supported. |

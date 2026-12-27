@@ -46,16 +46,21 @@
       </div>
     </div>
     <div class="plotter">
+      <button id="gps" hidden title="Cycle Free Ride destination (M)" aria-label="Cycle navigation destination">
+        <span id="courseArrow">↑</span><span><strong id="place"></strong><small id="rangeTo"></small></span><kbd>M</kbd>
+      </button>
       <svg viewBox="-90 -90 180 180" id="chart" aria-label="North-up chart. A ring every 50 metres.">
         <defs><clipPath id="bounds"><circle r="70"/></clipPath></defs>
         <circle r="87" fill="#041e2ccc" stroke="#c9edff99"/>
         <g id="compass"></g>
         <g stroke="#aff5f945" fill="none"><path d="M-69 0H69M0 -69V69"/><circle r="69"/><circle r="46"/><circle r="23"/></g>
         <g clip-path="url(#bounds)" fill="none">
+          <g id="coastMap" fill="#bea767" stroke="#ffe5ad" stroke-width=".2"></g>
           <path id="crestLine" stroke="#9ae7ff" opacity=".57" stroke-width="2.5"/>
           <path id="track" stroke="#86f7e2" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 4"/>
           <circle id="nextRing" r="4" stroke="#ffd197" stroke-width="1.5"/>
           <circle id="ring" r="6" stroke="#ffc267" stroke-width="3"/>
+          <path id="waypoint" d="M0 -6 5 0 0 6 -5 0Z" fill="#ffc267" stroke="#1a3040" stroke-width="1.4" hidden/>
         </g>
         <g id="ship"><path d="M0-14 10 11 0 7-10 11Z" fill="#96ffeb" stroke="#022334" stroke-width="2"/><path d="M0-26V-16" stroke="#fff" stroke-width="2"/></g>
         <g text-anchor="middle" fill="white" font-size="13" font-weight="650">
@@ -115,7 +120,7 @@
         <dl><dt>Throttle</dt><dd>W / ↑</dd><dt>Brake, then reverse</dt><dd>S / ↓</dd><dt>Steer</dt><dd>A D / ← →</dd>
         <dt>Boost and trim</dt><dd>Shift</dd><dt>Brake and brace</dt><dd>Space</dd><dt>Cycle cameras</dt><dd>C</dd>
         <dt>Orbit drone</dt><dd>Drag / I J K L</dd><dt>Zoom drone</dt><dd>Wheel / − +</dd>
-        <dt>Hide HUD / Debug</dt><dd>H / P</dd><dt>Fullscreen</dt><dd>F</dd></dl>
+        <dt>Free Ride destination</dt><dd>M</dd><dt>Hide HUD / Debug</dt><dd>H / P</dd><dt>Fullscreen</dt><dd>F</dd></dl>
       </details>
     </div>
     <div id="preferences" hidden>

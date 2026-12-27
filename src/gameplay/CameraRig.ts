@@ -1,6 +1,7 @@
 import { Vector3, type Object3D, type PerspectiveCamera } from 'three/webgpu'
 import { limit, saturate } from '../boat/BoatConfig'
 import { period, width, type BreakerFrame } from '../ocean/BreakingWave'
+import { region } from '../world/WorldSeed'
 
 export const views=['chase','close','helm','drone'] as const
 export type View=typeof views[number]
@@ -176,7 +177,8 @@ export class CameraRig {
       let rise=center+height
       for(let i=3;i<=7;i++) {
         const u=i/8
-        const h=frame.support(p.x+sn*distance*u,100,p.z+cs*distance*u,t).height
+        const x=p.x+sn*distance*u,z=p.z+cs*distance*u
+        const h=Math.max(frame.support(x,100,z,t).height,region.ground(x,z))
         rise=Math.max(rise,aim+(h+.38-aim)/u)
       }
       const surface=this.floor(frame,pos.x,pos.z,t)
@@ -186,6 +188,18 @@ export class CameraRig {
       const goal=Math.max(minY,ahead+.81,Math.min(ceiling,rise))
       this.lift.to(goal,goal>this.lift.value?13:calm?7:10,dt,cut)
       pos.y=this.lift.floor(minY)
+      if(drone) {
+        // Keep the orbit arm below the soffit as it enters the arch.
+        const arch=region.islands[2]!
+        for(let i=0;i<=8;i++) {
+          const u=i/8,dx=p.x+sn*distance*u-arch.x+10,dz=p.z+cs*distance*u-arch.z-4
+          const lateral=saturate((24-Math.abs(dx))/10)
+          if(lateral && Math.abs(dz)<31) {
+            const roof=Math.max(10,19-.016*dz*dz)
+            pos.y=Math.max(minY,pos.y-lateral*Math.max(0,pos.y-roof))
+          }
+        }
+      }
       this.clearance=pos.y-surface
       const angle=Math.atan2(aim-pos.y,distance)
       // Aim at the hull even on a sudden clearance correction. Smooth the
@@ -202,7 +216,7 @@ export class CameraRig {
     // Use the upper branch of an overhang. Check the adjacent water as
     // well, allowing for mesh interpolation and the camera near plane.
     const a=.33*frame.fx,b=.33*frame.fz
-    return Math.max(frame.support(x,100,z,time).height,
+    return Math.max(region.ground(x,z),frame.support(x,100,z,time).height,
       frame.support(x+a,100,z+b,time).height,frame.support(x-a,100,z-b,time).height)
   }
 

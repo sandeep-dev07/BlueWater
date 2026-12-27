@@ -1,3 +1,46 @@
+# Phase 08 — 27 December 2026
+
+[Free Ride in Calm](http://localhost:5173/?ride&sea=calm) · [Departure and GPS](phase-08/departure.jpg) · [Coast contact](phase-08/coast.jpg) · [WebGPU measurements](phase-08/world.json)
+
+## Exploration
+
+Press **M** or click the destination above the compass in Free Ride. The arrow turns relative to the boat, the range is horizontal and the bearing is absolute. The north-up chart zooms from a 920 m radius offshore to 210 m near shore. The gold diamond marks the selected point even when it lies beyond the chart. The boat remains under manual control. Press **R** to recover at the original offshore spawn.
+
+| Destination | Approach | Views |
+| --- | --- | --- |
+| Cape Sol | Red and white lighthouse on a stepped promontory with a sandy south beach. | [Wide](phase-08/cape-wide.jpg) · [Near](phase-08/cape-close.jpg) |
+| Emerald Cay | Follow six amber buoys into the sheltered side of the crescent. Palms line the dunes. | [Wide](phase-08/cay-wide.jpg) · [Near](phase-08/cay-close.jpg) |
+| The Narrows | Sail east or west through the opening under the basalt bridge. | [Wide](phase-08/arch-wide.jpg) · [Near](phase-08/arch-close.jpg) |
+
+## World and resource budgets
+
+- [WorldSeed](../src/world/WorldSeed.ts) uses `0x5ea76` for the world and independent island streams. The original ocean has its own seed. The three landmarks occupy the central part of a 5 × 5 km chart. Open water continues outside it. The benchmark camera can inspect the world without relocating the player.
+- [ChunkManager](../src/world/ChunkManager.ts) assigns each whole island to one signed integer 500 m cell. The renderer adds an extent allowance of 200 m to a 1,450 m range and retains another 155 m before disposal. The physical stream uses 210 m plus the same extent and 120 m hysteresis. Rendering and simulation remain independent. Offshore, Rapier recentres on 2,048 m increments beyond 4,096 m local displacement. Wave queries, chart, camera and log keep their absolute coordinates.
+- A 201 × 201 grid per island drives the terrain, simplified 4 m collision surface, GPS outlines and one 603 × 201 single-channel shore atlas. The water shader measures depth below the displaced surface and varies turquoise scattering and foamy wash along the wet edge. There is no separate flat beach overlay. The coast uses a submerged contact surface and a high-water stop contour. The bridge has separate overhead collision. Small decorative rocks and palm trunks are part of the island silhouette and use the coast collider.
+- [IslandView](../src/world/IslandView.ts) builds returning terrain in strips of 12 rows. Instanced rocks and palms switch geometry with separate approach and departure thresholds. Distance fog and a dithered fade hide far removal. The three compact CPU source grids and shared prop templates remain cached. Released islands dispose of draw bindings, instance buffers and terrain geometry. Assets use one original 512 × 512 WebP atlas, 144,768 bytes on disk. See the [source manifest](../assets/environment/LICENSES.md).
+- The placement caps are 108 palms and 108 rocks per island, with six floats at the cay. Balanced retains the existing ocean grid, 2,000-particle budget and 1440 × 810 internal resolution at a 1920 × 1080 viewport. No changes were made to wave parameters, motor thrust, steering, buoyancy or flight.
+
+## Verification
+
+The [Chrome harness](../tools/bench/world.mjs) uses a survey camera to stress the stream beyond the chart and the ordinary helm for a live Calm run from spawn to Cape Sol. It records the moving ride after the first two seconds. Results are local measurements on the RTX 3050 A Laptop GPU. They are separate from cold initialization and do not establish a worst case for every combination of weather and quality.
+
+| Check | Balanced WebGPU | Safe WebGL2 |
+| --- | ---: | ---: |
+| Internal resolution | 1440 × 810 | 1280 × 720 |
+| Average ride FPS | 99.3 | 143.6 |
+| Frame p95 | 14.2 ms | 7.1 ms |
+| Worst measured ride frame | 48.5 ms | 14.0 ms |
+| Highest draw count | 142 | 81 |
+| Highest visible triangle count | 346,707 | 194,411 |
+| Peak approach speed | 41.2 kn | 41.2 kn |
+
+- `pnpm world:check --headless` used hardware WebGPU in Chrome 159. Headless mode kept the final timed run independent of window focus after a foreground check paused. Across 126 GPU samples the mean was 5.95 ms and the peak was 14.29 ms. The final drive still saw three frame intervals over 40 ms with no pending terrain. The initial cold render took about 515 ms. The [hardware fallback check](phase-08/webgl2.json) used `pnpm world:check --fallback` in visible Chrome. The first cold render took about 1.99 s on WebGL2. GPU timer data was unavailable there.
+- Four WebGPU streaming loops loaded 1,918 cells and released 1,864, leaving 54 around the same observer position. All four returns had exactly 38,268,516 renderer-tracked bytes, 148 uniform buffers and 13 textures. Frame intervals on island entry were at most 7.1 ms. Post-collection JavaScript heap increased from 17.89 to 18.30 MB and backing storage increased by 75 bytes. Longer-term heap behavior remains unverified.
+- Initial tests exposed a 1,152-byte per-loop draw binding leak. The fix releases the streamed mesh render objects alongside the geometry. An [earlier approach](phase-08/before.json) had a 285 ms pause. [Follow-up measurements](phase-08/diagnostic.json) placed it near a GPS zoom change. Keeping the buoy markers in a fixed, clipped SVG layer eliminated that repeated pause in both the direct and full-route retests. The final render path also switches detail by index range within an existing buffer.
+- `pnpm test --disableConsoleIntercept` checks the entire suite, including deterministic generation, a 5.2 km continuous powered crossing, repeated disposal, safe respawn, impacts against all three islands, passage under the arch and offshore rebasing. The Phase 07 replay fixtures still match. `pnpm build` runs strict TypeScript and Vite. The graphics and Rapier bundles retain the previous size warning.
+
+---
+
 # Phase 07 — 27 December 2026
 
 [Play locally](http://localhost:5173/) · [Mode selector](phase-07/menu.jpg) · [Challenge](phase-07/challenge.jpg) · [Buoys](phase-07/buoys.jpg) · [Turn](phase-07/bend.jpg) · [Time splits](phase-07/finish.jpg) · [Survival](phase-07/survival.jpg) · [Loss](phase-07/loss.jpg)

@@ -1,0 +1,203 @@
+{
+  "adapter": {
+    "api": "WebGPU",
+    "name": "nvidia lovelace",
+    "acceleration": "Hardware",
+    "webgpu": "Active"
+  },
+  "browser": "159.0.8154.113",
+  "size": [
+    1440,
+    810
+  ],
+  "views": {
+    "cape-wide": [
+      -163,
+      43,
+      104,
+      -382,
+      27,
+      -203
+    ],
+    "cape-close": [
+      -226,
+      27,
+      -139,
+      -386,
+      43,
+      -208
+    ],
+    "cay-wide": [
+      220,
+      87,
+      -413,
+      187,
+      0,
+      -744
+    ],
+    "cay-close": [
+      194,
+      9,
+      -631,
+      130,
+      6,
+      -754
+    ],
+    "arch-wide": [
+      364,
+      56,
+      494,
+      685,
+      19,
+      337
+    ],
+    "arch-close": [
+      568,
+      7,
+      363,
+      675,
+      14,
+      358
+    ]
+  },
+  "retention": [
+    {
+      "frames": 379,
+      "median": 6.900000000001455,
+      "p95": 7.100000000000364,
+      "max": 34.79999999999927,
+      "enters": [
+        7,
+        6.800000000001091,
+        6.899999999999636
+      ],
+      "peak": 39871012,
+      "chunks": 54,
+      "loaded": 547,
+      "released": 493,
+      "islands": 3,
+      "memory": 38268516,
+      "geometries": 99,
+      "textures": 13,
+      "programs": 24,
+      "buffers": 148,
+      "usedSize": 17832400,
+      "backingStorageSize": 37172854
+    },
+    {
+      "frames": 379,
+      "median": 6.900000000001455,
+      "p95": 7.099999999998545,
+      "max": 27.799999999999272,
+      "enters": [
+        6.900000000001455,
+        7,
+        6.899999999999636
+      ],
+      "peak": 39860724,
+      "chunks": 54,
+      "loaded": 1004,
+      "released": 950,
+      "islands": 3,
+      "memory": 38268516,
+      "geometries": 99,
+      "textures": 13,
+      "programs": 24,
+      "buffers": 148,
+      "usedSize": 18010112,
+      "backingStorageSize": 37172854
+    },
+    {
+      "frames": 379,
+      "median": 6.900000000001455,
+      "p95": 7.099999999998545,
+      "max": 27.700000000000728,
+      "enters": [
+        6.899999999997817,
+        7,
+        6.899999999997817
+      ],
+      "peak": 39860724,
+      "chunks": 54,
+      "loaded": 1461,
+      "released": 1407,
+      "islands": 3,
+      "memory": 38268516,
+      "geometries": 99,
+      "textures": 13,
+      "programs": 24,
+      "buffers": 148,
+      "usedSize": 18104440,
+      "backingStorageSize": 37172854
+    },
+    {
+      "frames": 379,
+      "median": 6.900000000001455,
+      "p95": 7.099999999998545,
+      "max": 27.799999999999272,
+      "enters": [
+        6.900000000001455,
+        7,
+        6.899999999997817
+      ],
+      "peak": 39860724,
+      "chunks": 54,
+      "loaded": 1918,
+      "released": 1864,
+      "islands": 3,
+      "memory": 38268516,
+      "geometries": 99,
+      "textures": 13,
+      "programs": 24,
+      "buffers": 148,
+      "usedSize": 18148800,
+      "backingStorageSize": 37172854
+    }
+  ],
+  "drive": {
+    "overall": {
+      "frames": 2419,
+      "meanFPS": 122.56541213189841,
+      "medianFPS": 142.85714285714286,
+      "p95": 13.900000000001455,
+      "max": 173.59999999999854
+    },
+    "approach": {
+      "frames": 1232,
+      "meanFPS": 126.26702606307204,
+      "medianFPS": 142.85714285714286,
+      "p95": 13.900000000001455,
+      "max": 173.59999999999854
+    },
+    "top": 41.18658808980316,
+    "tick": 2596,
+    "pos": [
+      -290.625732421875,
+      1.3194694519042969,
+      -130.77767944335938
+    ],
+    "bed": 0.5768929306775363,
+    "knots": 7.908374307418245,
+    "gpuSamples": 154,
+    "gpuMeanMs": 5.308415999999979,
+    "slow": [
+      {
+        "ms": 173.59999999999854,
+        "tick": 1446,
+        "x": -142.29550170898438,
+        "z": -33.25436782836914,
+        "loaded": 1918,
+        "released": 1864,
+        "pending": 0,
+        "colliders": 2,
+        "programs": 26,
+        "draws": 139,
+        "gpuPeak": 2445.869056
+      }
+    ],
+    "peakDraws": 142,
+    "peakTriangles": 346727,
+    "dropped": 13,
+    "hull": 100
+  }
+}

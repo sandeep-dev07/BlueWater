@@ -19,6 +19,8 @@ import { GateCue } from './Voyage'
 import { Marker } from './Marker'
 import { Instruments, el } from './Instruments'
 import { Menu, download } from './Menu'
+import { IslandView, depthAtlas, loadAtlas } from '../world/IslandView'
+import { region } from '../world/WorldSeed'
 import markup from './ride.html?raw'
 import './ride.css'
 
@@ -74,7 +76,7 @@ async function boot() {
   const renderer=new WebGPURenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
   renderer.onDeviceLost=({api})=>fail(api+' device lost.')
   renderer.onError=()=>fail('Graphics error.')
-  const [,boat]=await Promise.all([renderer.init(),loadS76(),initPhysics()])
+  const [,boat,atlas]=await Promise.all([renderer.init(),loadS76(),loadAtlas(),initPhysics()])
   if(stopped) return
   const adapter=inspect(renderer,()=>fail('WebGPU device lost.'))
   document.body.dataset.adapter=JSON.stringify(adapter)
@@ -95,7 +97,20 @@ async function boot() {
   const key=daylight(scene)
   const wake=new WakeTrail(quality)
   const spray=new Spray(quality)
-  const ocean=makeOcean(scene,frame,quality,boat.root,wake)
+  const land=new IslandView(scene,frame,quality,atlas)
+  const depth=depthAtlas()
+  const ocean=makeOcean(scene,frame,quality,boat.root,wake,depth)
+  window.addEventListener('pagehide',e=>{
+    if(e.persisted) return
+    stopped=true
+    cue.quiet()
+    manager.coast.chunks.dispose()
+    sim.dispose()
+    land.dispose()
+    depth.dispose()
+  },{once:true})
+  land.update(s.position.x,s.position.z,0)
+  while(land.pending.size) land.update(s.position.x,s.position.z,0)
   const particles=new SprayView(scene,spray,ocean.details)
   const timer=benchmark&&query.has('effects')?new GPUTimer(renderer):null
   let timerPending=false,draw=0,gpuTotal=0,gpuSamples=0,gpuPeak=0
@@ -127,6 +142,7 @@ async function boot() {
     rig.reset()
     hud.reset()
     cpu=count=0
+    gpuPeak=0
     last=0
   }
   const menu=new Menu(helm,manager,rig,hud,cue,reset)
@@ -156,7 +172,9 @@ async function boot() {
     catch { fail('The frame could not be rendered.') }
   }
   let titleView=false
+  const stalls:number[][]=[]
   function drawFrame(now:number) {
+    const t0=benchmark?performance.now():0
     const loading=manager.phase==='Loading'
     const dt=menu.paused||menu.skipDelta||!last||loading?0:Math.max(0,(now-last)/1000)
     last=now
@@ -169,6 +187,7 @@ async function boot() {
       if(trip.finished) menu.results()
     }
     const u=trip.finished?1:clock.alpha
+    const t1=benchmark?performance.now():0
     const time=mix(a.seconds,s.seconds,u)
     boat.root.position.lerpVectors(a.position,s.position,u)
     boat.root.quaternion.slerpQuaternions(a.rotation,s.rotation,u)
@@ -188,13 +207,29 @@ async function boot() {
       if(titleView) { camera.clearViewOffset(); titleView=false }
       rig.follow(camera,boat.root,frame,time,s.speed,Math.min(.07,dt))
     }
+    // Survey mode is a benchmark-only observer. Its camera and chunk
+    // interest point move independently of the real simulation and input.
+    const survey=benchmark && query.has('survey')
+    if(survey && document.body.dataset.survey) {
+      const xyz=document.body.dataset.survey.split(',').map(Number)
+      if(xyz.length===6 && xyz.every(Number.isFinite)) {
+        camera.position.set(xyz[0]!,xyz[1]!,xyz[2]!)
+        camera.lookAt(xyz[3]!,xyz[4]!,xyz[5]!)
+      }
+    }
+    const focus=survey?camera.position:boat.root.position
+    const t2=benchmark?performance.now():0
+    land.update(focus.x,focus.z,time)
+    const t3=benchmark?performance.now():0
     wake.paint(time,boat.root.position.x,boat.root.position.z)
     particles.draw(camera,time,rig.reduced)
     marker.update(trip,time,camera.position)
     ocean.update(camera,time,mix(a.gain,s.gain,u),mix(a.breaking,s.breaking,u))
     const measure=timer && !timerPending && draw++%15===0
     if(measure) timer.begin()
+    const t4=benchmark?performance.now():0
     renderer.render(scene,camera)
+    const t5=benchmark?performance.now():0
     if(measure) {
       timerPending=true
       void timer.end().then(recordGpu,()=>fail('GPU timing unavailable.'))
@@ -213,10 +248,18 @@ async function boot() {
         metrics.fps.toFixed(1)+' FPS    p95 '+metrics.p95.toFixed(1)+' ms',
         render.drawCalls+' draws   '+render.triangles.toLocaleString()+' triangles',
         (memory.total/1048576).toFixed(1)+' MiB tracked   '+memory.textures+' textures',
+        land.chunks.active.size+' cells   '+land.sites.size+' islands',
         particles.visible+' sprites   '+clock.dropped+' dropped steps',
       ].join('\n')
     }
+    if(benchmark && performance.now()-t0>60 && stalls.length<20)
+      stalls.push([s.tick,t1-t0,t2-t1,t3-t2,t4-t3,t5-t4,performance.now()-t5])
     if(benchmark) document.body.dataset.profile=JSON.stringify({
+      stalls,
+      chunks:land.chunks.active.size,loaded:land.chunks.loads,released:land.chunks.releases,
+      islands:land.sites.size,pending:land.pending.size,colliders:sim.world.colliders.len(),
+      triangles:renderer.info.render.triangles,
+      ground:region.ground(s.position.x,s.position.z),buffers:renderer.info.memory.uniformBuffers,
       view:rig.view,eye:camera.position.toArray(),angles:camera.rotation.toArray(),fov:camera.fov,clearance:rig.clearance,
       socket:rig.eye.toArray(),reduced:rig.reduced,sensitivity:rig.sensitivity,trip:trip.distance,best:trip.best,
       mode:trip.mode,phase:manager.phase,outcome:trip.outcome,countdown:manager.countdown,energy:trip.energy,passed:trip.passed,

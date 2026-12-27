@@ -11,9 +11,11 @@ import { breakerNode, clipmapPoint, distanceToCamera } from './breakerNode'
 import { OceanClipmap, type Quality } from './OceanClipmap'
 import { environment, ripples, sun } from './textures'
 import { wakeSpan, type WakeTrail } from './WakeTrail'
+import { extent, region, samples, spacing } from '../world/WorldSeed'
+import type { Texture } from 'three/webgpu'
 
 export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
-  boat: boolean | Object3D = false, wake?: WakeTrail) {
+  boat: boolean | Object3D = false, wake?: WakeTrail, shore?:Texture) {
   const reduced = quality === 'safe'
   const clipmap = new OceanClipmap(quality)
   const time = uniform(0), gain = uniform(1), strength = uniform(0)
@@ -27,6 +29,7 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
   }
 
   const skyMaterial = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false })
+  skyMaterial.fog=false
   const ray = normalize(positionWorld.sub(cameraPosition))
   const sunCos = dot(ray, light).max(0)
   const sunColor = vec3(1, .824, .55)
@@ -48,6 +51,7 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
   sky.renderOrder = 1
 
   const material = new MeshBasicNodeMaterial({ side: DoubleSide })
+  material.fog=false
   const xz = clipmapPoint(offset)
   const swell = breakerNode(frame, xz, time, gain, strength, distanceToCamera(xz))
   material.positionNode = swell.position
@@ -122,6 +126,25 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
   const fog = exp(range.mul(-.00052)).oneMinus().max(smoothstep(510, 1370, range))
   const horizon = skyAt(vec3(view.x.negate(), .0001, view.z.negate()))
   let shaded = mix(water, litFoam, foam)
+  if(shore) {
+    // Sample depth on the final water triangles, including displacement.
+    // Clamp to each tile's deep-water border so atlas neighbours never bleed.
+    let bed:Node<'float'>=float(-16)
+    for(const a of region.islands) {
+      const texel=positionWorld.xz.sub(vec2(a.x,a.z)).add(extent).div(spacing).clamp(0,samples-1)
+      const coords=texel.add(vec2(a.id*samples+.5,.5)).div(vec2(samples*region.islands.length,samples))
+      bed=bed.max(texture(shore,coords).level(float(0)).r.mul(32).sub(16))
+    }
+    const shallow=h.sub(bed)
+    const shoal=smoothstep(0,10,shallow).oneMinus().mul(smoothstep(-14,-6,bed))
+    const sunlit=mix(color(0x007d89),color(0x60d9bf),shoal)
+    const lagoon=sunlit.mul(facing.mul(.5).add(.48)).mul(froth.mul(.44).add(1))
+    shaded=mix(shaded,lagoon,shoal.mul(.8).mul(fresnel.mul(.63).oneMinus()))
+    const edge=shallow.add(froth.mul(5.4)).add(bubbles.sub(.5).mul(1.54)).add(low.b.sub(.5).mul(2.1))
+    const washBand=smoothstep(.13,1.9,edge).oneMinus().mul(shoal)
+    const strand=smoothstep(.27,.74,lace.add(bubbles.mul(.25)))
+    shaded=mix(shaded,litFoam,washBand.mul(strand.mul(.71).add(.31)).clamp())
+  }
   if(wake) {
     // Sample on the final displaced triangles, including every LOD morph.
     // Break the foam into long-lived eddies and short-lived bubble clusters.

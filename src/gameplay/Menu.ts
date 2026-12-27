@@ -113,6 +113,7 @@ export class Menu {
       if(e.code==='KeyF') void this.fullscreen()
       if(this.paused) return
       if(e.code==='KeyC') this.setView()
+      if(e.code==='KeyM' && this.trip.mode==='free') el('gps').click()
       if(e.code==='KeyH') {
         document.body.classList.toggle('clean')
         this.canvas.focus()
@@ -140,7 +141,7 @@ export class Menu {
     el('resume').hidden=el('settings').hidden=finished
     el('result').hidden=!finished
     el('reset').textContent=finished?'Play again   (R)':'Restart   (R)'
-    el('rules').textContent=tips[trip.mode]
+    el('rules').textContent=tips[trip.mode]+(trip.mode==='free'?' Press M to navigate to the lighthouse, buoy channel or stone arch.':'')
     el('summary').textContent=modes[trip.mode]+'  ·  '+duration(s.seconds)+'  ·  '+metres(trip.distance)+
       (finished && trip.challenge?'':'  ·  '+knots(trip.best)+' kn')
     el(finished?'reset':'resume').focus()

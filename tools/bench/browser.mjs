@@ -3,9 +3,9 @@ import { chromium } from 'playwright'
 export const oceanURL = 'http://localhost:5173/'
 export const url = oceanURL + 'diagnostics.html'
 
-export async function withBrowser(channel, check) {
+export async function withBrowser(channel, check, headless=false) {
   const browser = await chromium.launch({
-    channel, headless: false,
+    channel, headless,
     ignoreDefaultArgs: ['--enable-unsafe-swiftshader'],
   })
   try {

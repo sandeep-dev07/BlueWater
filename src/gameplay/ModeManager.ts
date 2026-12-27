@@ -2,6 +2,8 @@ import { BoatConfig, idle, type Controls } from '../boat/BoatConfig'
 import type { Simulation } from '../boat/Simulation'
 import { seed, type Sea } from '../ocean/WaveField'
 import { Voyage, courseCount, isCourse, trialSeed } from './Voyage'
+import { Coast } from '../world/Coast'
+import { worldSeed } from '../world/WorldSeed'
 
 export const modes={free:'Free Ride',wave:'Big Wave Challenge',trial:'Time Trial'}
 export type Mode=keyof typeof modes
@@ -30,11 +32,13 @@ export class ModeManager {
   phase:Phase='Boot'
   countdown=0
   readonly trip=new Voyage()
+  readonly coast:Coast
   private changes:Change[]=[]
   private initial:Sea='big'
   private freeSea:Sea
   nextCourse=0
   constructor(readonly sim:Simulation) {
+    this.coast=new Coast(sim.world,sim.origin)
     this.freeSea=sim.frame.field.sea
     this.trip.reset(sim.state,sim.frame,'free')
   }
@@ -45,6 +49,7 @@ export class ModeManager {
   menu() {
     this.move('Menu')
     this.sim.frame.field.transition('big')
+    this.coast.chunks.dispose()
     this.sim.reset()
     this.trip.reset(this.sim.state,this.sim.frame,'free')
     this.countdown=0
@@ -55,6 +60,7 @@ export class ModeManager {
     this.move('Loading')
     this.initial=mode==='wave'?'big':mode==='trial'?'calm':this.freeSea
     this.sim.frame.field.transition(this.initial)
+    this.coast.chunks.dispose()
     this.sim.reset()
     this.trip.reset(this.sim.state,this.sim.frame,mode,courseSeed)
     if(mode==='trial') this.nextCourse=(courseSeed-trialSeed+1)%courseCount
@@ -76,6 +82,7 @@ export class ModeManager {
     if(!last || mask!==last[1] || input.steer!==last[2] || last[3]!==sea)
       this.changes.push([state.tick,mask,input.steer,sea])
     if(this.trip.mode==='free') this.freeSea=sea
+    this.coast.chunks.update(state.position.x,state.position.z)
     this.sim.step(input)
     const cue=this.trip.step(state)
     if(this.trip.finished) this.move('Results')
@@ -85,7 +92,7 @@ export class ModeManager {
   trace() {
     const {state:s}=this.sim
     return {
-      version:1,hz:BoatConfig.hz,seed,courseSeed:this.trip.courseSeed,sea:this.initial,mode:this.trip.mode,
+      version:1,hz:BoatConfig.hz,seed,worldSeed,courseSeed:this.trip.courseSeed,sea:this.initial,mode:this.trip.mode,
       ticks:s.tick,inputs:this.changes.slice(),events:this.trip.events.slice(),
       result:{outcome:this.trip.outcome,score:this.trip.score,position:s.position.toArray(),
         rotation:s.rotation.toArray(),health:s.health,energy:this.trip.energy,distance:this.trip.distance},
@@ -98,7 +105,8 @@ export type Trace=ReturnType<ModeManager['trace']>
 // Test driver for exported runs. Skip wall time in pauses and re-run the
 // actual physics, gate tests and scoring, never recorded poses or events.
 export function replay(sim:Simulation,data:Trace) {
-  if(data.version!==1 || data.hz!==BoatConfig.hz || data.seed!==seed || !isCourse(data.courseSeed))
+  if(data.version!==1 || data.hz!==BoatConfig.hz || data.seed!==seed ||
+    (data.worldSeed!==undefined && data.worldSeed!==worldSeed) || !isCourse(data.courseSeed))
     throw Error('Incompatible BLUEWATER trace')
   sim.frame.field.transition(data.sea)
   const game=new ModeManager(sim)

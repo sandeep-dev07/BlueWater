@@ -1,0 +1,188 @@
+{
+  "adapter": {
+    "api": "WebGPU",
+    "name": "nvidia lovelace",
+    "acceleration": "Hardware",
+    "webgpu": "Active"
+  },
+  "browser": "159.0.8154.113",
+  "size": [
+    1440,
+    810
+  ],
+  "views": {
+    "cape-wide": [
+      -163,
+      43,
+      104,
+      -382,
+      27,
+      -203
+    ],
+    "cape-close": [
+      -226,
+      27,
+      -139,
+      -386,
+      43,
+      -208
+    ],
+    "cay-wide": [
+      220,
+      87,
+      -413,
+      187,
+      0,
+      -744
+    ],
+    "cay-close": [
+      194,
+      9,
+      -631,
+      130,
+      6,
+      -754
+    ],
+    "arch-wide": [
+      364,
+      56,
+      494,
+      685,
+      19,
+      337
+    ],
+    "arch-close": [
+      568,
+      7,
+      363,
+      675,
+      14,
+      358
+    ]
+  },
+  "retention": [
+    {
+      "frames": 379,
+      "median": 6.900000000001455,
+      "p95": 7.099999999998545,
+      "max": 34.69999999999891,
+      "enters": [
+        6.900000000001455,
+        7,
+        7
+      ],
+      "peak": 39871012,
+      "chunks": 54,
+      "loaded": 547,
+      "released": 493,
+      "islands": 3,
+      "memory": 38268516,
+      "geometries": 99,
+      "textures": 13,
+      "programs": 24,
+      "buffers": 148,
+      "usedSize": 17858740,
+      "backingStorageSize": 37172869
+    },
+    {
+      "frames": 379,
+      "median": 6.900000000001455,
+      "p95": 7.100000000000364,
+      "max": 41.69999999999891,
+      "enters": [
+        7.100000000000364,
+        6.900000000001455,
+        6.899999999999636
+      ],
+      "peak": 39860724,
+      "chunks": 54,
+      "loaded": 1004,
+      "released": 950,
+      "islands": 3,
+      "memory": 38268516,
+      "geometries": 99,
+      "textures": 13,
+      "programs": 24,
+      "buffers": 148,
+      "usedSize": 18022332,
+      "backingStorageSize": 37172869
+    },
+    {
+      "frames": 379,
+      "median": 6.900000000001455,
+      "p95": 7.100000000000364,
+      "max": 27.799999999999272,
+      "enters": [
+        6.899999999999636,
+        6.899999999999636,
+        7
+      ],
+      "peak": 39860724,
+      "chunks": 54,
+      "loaded": 1461,
+      "released": 1407,
+      "islands": 3,
+      "memory": 38268516,
+      "geometries": 99,
+      "textures": 13,
+      "programs": 24,
+      "buffers": 148,
+      "usedSize": 18118284,
+      "backingStorageSize": 37172869
+    },
+    {
+      "frames": 379,
+      "median": 6.900000000001455,
+      "p95": 7,
+      "max": 27.799999999999272,
+      "enters": [
+        7,
+        6.899999999997817,
+        7
+      ],
+      "peak": 39860724,
+      "chunks": 54,
+      "loaded": 1918,
+      "released": 1864,
+      "islands": 3,
+      "memory": 38268516,
+      "geometries": 99,
+      "textures": 13,
+      "programs": 24,
+      "buffers": 148,
+      "usedSize": 18160660,
+      "backingStorageSize": 37172869
+    }
+  ],
+  "drive": {
+    "overall": {
+      "frames": 1944,
+      "meanFPS": 97.80935226460852,
+      "medianFPS": 142.85714285714286,
+      "p95": 20.60000000000582,
+      "max": 284.6999999999971
+    },
+    "approach": {
+      "frames": 994,
+      "meanFPS": 100.65618924173691,
+      "medianFPS": 142.85714285714286,
+      "p95": 14,
+      "max": 284.6999999999971
+    },
+    "top": 41.184826474282985,
+    "tick": 2597,
+    "pos": [
+      -290.7337951660156,
+      1.3251863718032837,
+      -130.82078552246094
+    ],
+    "bed": 0.5834432212960008,
+    "knots": 7.9107398658221,
+    "gpuSamples": 131,
+    "gpuMeanMs": 5.641599022900761,
+    "peakDraws": 142,
+    "peakTriangles": 346745,
+    "dropped": 28,
+    "hull": 100
+  }
+}

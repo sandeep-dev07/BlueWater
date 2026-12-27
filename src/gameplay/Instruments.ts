@@ -2,6 +2,7 @@ import type { BoatState } from '../boat/BoatState'
 import { period, type BreakerFrame } from '../ocean/BreakingWave'
 import { challengeSeconds, trialSeconds, type Voyage } from './Voyage'
 import { modes } from './ModeManager'
+import { region } from '../world/WorldSeed'
 import { viewNames, type CameraRig } from './CameraRig'
 
 export const el=(id:string)=>document.getElementById(id)!
@@ -44,8 +45,25 @@ export class Instruments {
   private sampled=-1
   private hintUntil=0
   private moved=false
+  private destination=0
+  private readonly coasts=region.islands.map(a=>{
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path')
+    p.setAttribute('d',a.outline)
+    return p
+  })
+  private readonly buoys=region.islands.flatMap(a=>a.channel).map(p=>{
+    const marker=document.createElementNS('http://www.w3.org/2000/svg','circle')
+    marker.setAttribute('r','1.7')
+    marker.setAttribute('fill','#ffc75c')
+    return {p,marker}
+  })
 
   constructor(private readonly trip:Voyage,private readonly frame:BreakerFrame,private readonly rig:CameraRig) {
+    el('coastMap').append(...this.coasts,...this.buoys.map(b=>b.marker))
+    el('gps').onclick=()=>{
+      this.destination=(this.destination+1)%region.islands.length
+      document.querySelector('canvas')!.focus()
+    }
     el('ticks').innerHTML=Array.from({length:61},(_,i)=>
       '<path transform="rotate('+(-130+i*260/60)+' 90 90)" stroke="white" stroke-width="'+(i%5?1:2)+'" opacity="'+(i%5?.55:.98)+'" d="M90 4v'+(i%5?5:9)+'"/>').join('')
     el('compass').innerHTML=Array.from({length:72},(_,i)=>i%18?
@@ -55,6 +73,7 @@ export class Instruments {
     this.frames.reset()
     this.sampled=this.refresh=-1
     this.moved=false
+    this.destination=0
     this.hintUntil=0
   }
   message(s:string,now:number) {
@@ -73,7 +92,8 @@ export class Instruments {
     el('dial').setAttribute('stroke-dasharray',percent*100+' 100')
     el('needle').setAttribute('transform','rotate('+(-130+percent*260)+' 90 90)')
     set('gear',s.braking?'B':s.reverse?'R':s.throttle>.03?'D':'N')
-    set('status',s.health<=0?'Engine out · R to reset':s.airborne?'Airborne':s.lip>.3?'Breaking lip':
+    const grounded=s.wet<.08 && Math.abs(s.speed)<3 && s.position.y<region.ground(s.position.x,s.position.z)+1.65
+    set('status',s.health<=0?'Engine out · R to reset':grounded?'Aground · R to reset':s.airborne?'Airborne':s.lip>.3?'Breaking lip':
       s.wash>.3?'Whitewater':s.braking?'Braking':s.reverse?'Reverse':s.trim>.5?'Boost':
       s.speed>11?'Planing':s.throttle>.05?'Under power':'Afloat')
     el('power').setAttribute('value',String(Math.abs(s.throttle)))
@@ -155,7 +175,39 @@ export class Instruments {
     set('bearing',String(bearing).padStart(3,'0')+'°')
     set('rose',points[Math.round(bearing/45)%8]!)
     el('ship').setAttribute('transform','rotate('+bearing+')')
-    const {x,z}=s.position,scale=69/150
+    const {x,z}=s.position
+    const free=trip.mode==='free'
+    const target=region.islands[this.destination]!
+    const point=target.channel[0]??(target.kind==='light'?
+      {x:target.x+target.beacon.x,z:target.z+target.beacon.z}:target)
+    const dx=point.x-x,dz=point.z-z,range=Math.hypot(dx,dz)
+    const nearest=Math.min(...region.islands.map(a=>Math.hypot(a.x-x,a.z-z)))
+    const radius=free?Math.min(920,Math.max(210,nearest*1.66)):150
+    const scale=69/radius
+    el('gps').hidden=!free
+    el('chart').setAttribute('aria-label','North-up chart, '+Math.round(radius/3)+' metres per ring')
+    for(const a of region.islands) {
+      const p=this.coasts[a.id]!
+      const visible=Math.abs(a.x-x)<radius+200 && Math.abs(a.z-z)<radius+200
+      p.style.display=visible?'':'none'
+      if(visible) p.setAttribute('transform','translate('+((a.x-x)*scale)+' '+((a.z-z)*scale)+') scale('+scale+')')
+    }
+    el('waypoint').toggleAttribute('hidden',!free)
+    for(const {marker,p} of this.buoys) {
+      // Keep the marker in the same clipped SVG tree. Clamp off-chart
+      // extents instead of inserting six new paint layers during a turn.
+      const u=(p.x-x)*scale,v=(p.z-z)*scale
+      const visible=free && u*u+v*v<73*73
+      marker.setAttribute('cx',visible?u.toFixed(1):'75')
+      marker.setAttribute('cy',visible?v.toFixed(1):'0')
+    }
+    if(free) {
+      const k=Math.min(scale,61/Math.max(1,range))
+      el('waypoint').setAttribute('transform','translate('+(dx*k)+' '+(dz*k)+')')
+      el('courseArrow').style.transform='rotate('+(Math.atan2(dx,-dz)-rad)+'rad)'
+      set('place',target.name)
+      set('rangeTo',metres(range)+' · '+points[Math.round(Math.atan2(dx,-dz)*4/Math.PI+8)%8]!)
+    }
     let path=''
     for(let i=0;i<trip.trailCount;i+=2) {
       const a=trip.trail[(trip.head-1-i+trip.trail.length)%trip.trail.length]!

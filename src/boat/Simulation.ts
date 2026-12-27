@@ -32,6 +32,9 @@ export class Simulation {
   readonly body:RAPIER.RigidBody
   readonly previous=new BoatState()
   readonly state=new BoatState()
+  // Absolute coordinates stay in doubles for waves, logs and navigation.
+  // Rapier travels in a local frame once beyond the charted islands.
+  readonly origin={x:0,z:0}
   private readonly right=new Vector3()
   private readonly up=new Vector3()
   private readonly forward=new Vector3()
@@ -54,6 +57,7 @@ export class Simulation {
   }
 
   reset() {
+    this.origin.x=this.origin.z=0
     const {field}=this.frame
     field.advanceSea(4)
     // Start on the shoulder with open water to build speed. Heading and
@@ -83,6 +87,8 @@ export class Simulation {
   private read() {
     const s=this.state
     s.position.copy(this.body.translation())
+    s.position.x+=this.origin.x
+    s.position.z+=this.origin.z
     const q=this.body.rotation()
     s.rotation.set(q.x,q.y,q.z,q.w).normalize()
     s.velocity.copy(this.body.linvel())
@@ -243,5 +249,15 @@ export class Simulation {
     this.frame.field.advanceSea(dt)
     s.tick++
     this.read()
+    const {x,z}=s.position
+    const offshore=Math.max(Math.abs(x),Math.abs(z))>3072
+    const ox=offshore?2048*Math.round(x/2048):0
+    const oz=offshore?2048*Math.round(z/2048):0
+    if(Math.abs(x-this.origin.x)>4096 || Math.abs(z-this.origin.z)>4096 ||
+        (!offshore && (this.origin.x || this.origin.z))) {
+      this.origin.x=ox
+      this.origin.z=oz
+      this.body.setTranslation({x:x-ox,y:s.position.y,z:z-oz},true)
+    }
   }
 }
