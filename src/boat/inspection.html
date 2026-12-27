@@ -1,0 +1,31 @@
+<canvas aria-label="S76 powerboat in a calm ocean. Drag to orbit and scroll to zoom."></canvas>
+<div id="message" role="status">Loading S76…</div>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 28" width="39" fill="currentColor" aria-hidden="true"><path d="M1 18 39 1 28 19 21 16 39 1 17 14Z M4 22 28 19 21 25 9 25Z"/></svg>
+    <b>BLUEWATER</b><span>S76</span>
+  </div>
+  <a href="?sea=big">Ocean study ↗</a>
+</header>
+<aside id="readout"></aside>
+<footer>
+  <div class="bar">
+    <div class="views" role="group" aria-label="Camera">
+      <button data-view="close">Close</button>
+      <button data-view="side">Side</button>
+      <button data-view="chase">Chase</button>
+      <button data-view="orbit">Orbit</button>
+      <button data-view="helm">Helm</button>
+    </div>
+    <select id="lod" aria-label="Model detail">
+      <option value="-1">Auto LOD</option>
+      <option value="0">LOD 0</option>
+      <option value="1">LOD 1</option>
+      <option value="2">LOD 2</option>
+    </select>
+    <button id="rig" aria-pressed="false" title="Exercise steering, trim and propeller">Test rig</button>
+    <button id="dry" aria-pressed="false" title="Hide the water for full hull inspection">Dry view</button>
+    <button id="hide" aria-label="Hide controls" title="Hide controls (H)"><svg viewBox="0 0 24 24" width="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12q10-15 20 0-10 15-20 0ZM3 3l18 18"/></svg></button>
+  </div>
+  <small>Drag to orbit &nbsp; · &nbsp; Scroll to zoom &nbsp; · &nbsp; C camera &nbsp; · &nbsp; H controls</small>
+</footer>

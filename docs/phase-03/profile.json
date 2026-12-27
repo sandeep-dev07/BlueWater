@@ -1,0 +1,42 @@
+{
+  "browser": "159.0.8154.113",
+  "adapter": {
+    "api": "WebGPU",
+    "name": "nvidia lovelace",
+    "acceleration": "Hardware",
+    "webgpu": "Active"
+  },
+  "size": [
+    1920,
+    1080
+  ],
+  "measurements": [
+    {
+      "level": 1,
+      "triangles": 12986,
+      "draws": 102,
+      "duration": 5000.1,
+      "intervals": 720,
+      "fps": 143.99712005759883,
+      "p95": 7
+    },
+    {
+      "level": 2,
+      "triangles": 4306,
+      "draws": 52,
+      "duration": 5000.0999999999985,
+      "intervals": 720,
+      "fps": 143.9971200575989,
+      "p95": 7
+    },
+    {
+      "level": 0,
+      "triangles": 29218,
+      "draws": 134,
+      "duration": 5000,
+      "intervals": 720,
+      "fps": 144,
+      "p95": 7
+    }
+  ]
+}

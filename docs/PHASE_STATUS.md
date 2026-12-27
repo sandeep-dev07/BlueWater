@@ -1,3 +1,43 @@
+# Phase 03 — 27 December 2026
+
+The [S76 inspection](http://localhost:5173/?boat) opens by default. [Ocean study](http://localhost:5173/?sea=big) keeps the independent Phase 02 cameras and wave playback. This phase ends at visual and rig inspection. There is no hull integration, thrust, wake or steering simulation.
+
+## Camera comparison
+
+| Capture | Review |
+| --- | --- |
+| [Close](phase-03/close.png) | The pointed stem, lifting strakes, coloured flanks, rail and raked glass frame the lounge and two bucket seats. The windshield clears the twin consoles. |
+| [Side](phase-03/side.png) | The keel enters the water ahead of the cockpit and the stern sits low at the transom. The chine, curved sheer and trim remain legible along the full hull. |
+| [Chase](phase-03/chase.png) | The outboard sits between teak swim platforms. The helm, seat backs, foredeck and horizon remain visible over the cowling. |
+
+[Helm instruments](phase-03/helm.png) · [Orbit](phase-03/orbit.png) · [Dry side](phase-03/dry.png) · [Port underside](phase-03/underside.png) · [Distant silhouette](phase-03/distance.png)
+
+Inspection caught reversed triangles on the lower hull, overlapping motor trim and partially hidden instrument ticks. The geometry now uses explicit winding along the strakes, separated cowling trim and gauge faces aligned to their bezels. The dry views expose the propeller, gear case and trim tabs below the waterline.
+
+## Model and rig
+
+- The [editable generator](../tools/boat/build.mjs) directly builds indexed meshes. Run `pnpm boat:build` to write [S76.glb](../assets/boat/S76.glb). The binary is 1,649,448 bytes. It includes three scenes, four-second test animations, 25 metallic-roughness materials and local occlusion baked into the two nearer meshes. No texture images, external services or KTX2 decoders are needed for the model. See the [asset manifest](../assets/boat/LICENSES.md).
+- The shell is 7.10 m from stem to transom. Overall rest bounds including the outboard are 7.947 m long, 2.473 m wide and 2.042 m tall. Metres, +Y up, −Z forward and +X starboard. The origin is an estimated loaded centre of mass. A mass distribution and hydrostatic equilibrium have yet to be calculated.
+- The static inspection uses the Phase 02 Calm surface at 43 s. The root sits 0.29 m above the sampled centre height. This puts the keel about 0.54 m below water. The test checks a grid of water samples against the designed waterline within 4 cm. A near-hull shading approximation provides local darkening and a broken reflection. No boat shadow is applied in the independent ocean demo.
+- The `S76` root is in the default `LOD0` scene. Other scenes use node suffixes `_L1` and `_L2`. `Motor` trims around X, `Rudder` yaws the entire outboard around Y, and `Propeller` spins around local Z. `SteeringWheel` turns about its tilted column. The optional `DriveTest0`, `DriveTest1` and `DriveTest2` clips exercise those joints. The far scene retains the wheel pivot and omits the fine rim. `TabPort` and `TabStarboard` have independent hinges.
+- `BowSprayPort`, `BowSprayStarboard`, `SternWakePort`, `SternWakeStarboard` and `HelmCamera` are local attachment points with direction metadata. The Helm view uses the camera socket. The seats, gauges, throttle and chartplotter are visual details only.
+
+## Results
+
+`pnpm test` passed 28 tests across four files, including parsing the GLB, node names, rig motion, bounds, orientation, finite normals, triangle budgets and water contact. `pnpm build` passed strict TypeScript and Vite with the existing shared Three.js chunk size warning (877.48 kB minified). `pnpm boat:check` rebuilt the file byte-for-byte, exercised orbit and rig controls, switched LOD manually and by zoom, and captured the views above. No page, asset or console errors occurred. Chrome warned that it ignores the adapter power preference on Windows. The active backend reported NVIDIA Lovelace hardware WebGPU.
+
+[Profile data](phase-03/profile.json) from Chrome 159.0.8154.113 on the RTX 3050 A laptop at 1920 × 1080. Each forced detail level used the same static side view for five seconds and 720 frame intervals. Draws include the water, sky and shadows. Automatic switching uses distance from the camera to the root with hysteresis around 16–18 m and 41–44 m.
+
+| Scene | Boat triangles | Steady draws | Mean FPS | p95 interval |
+| --- | ---: | ---: | ---: | ---: |
+| LOD0 | 29,218 | 134 | 144.0 | 7.0 ms |
+| LOD1 | 12,986 | 102 | 144.0 | 7.0 ms |
+| LOD2 | 4,306 | 52 | 144.0 | 7.0 ms |
+
+These short presentation measurements cover static inspection only. `node tools/bench/boat.mjs --fallback` also passed on NVIDIA hardware WebGL2 at 1152 × 648 with WebGPU hidden. `pnpm ocean:check` passed the original ocean sampling, pause, seek, camera and fallback tests.
+
+---
+
 # Phase 02 — 27 December 2026
 
 Completed the clipmap and traveling breaker on top of Phase 01. Open [Big Wave](http://localhost:5173/) or the [repeatable flight](http://localhost:5173/?sea=big&view=fly). **C** cycles cameras and **P** displays a rolling 240-frame profiler. The [original Swell camera](http://localhost:5173/?sea=swell&view=surface) remains available. Work stops before the boat and gameplay.

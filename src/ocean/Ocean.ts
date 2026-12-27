@@ -11,7 +11,7 @@ import { breakerNode, clipmapPoint, distanceToCamera } from './breakerNode'
 import { OceanClipmap, type Quality } from './OceanClipmap'
 import { environment, ripples, sun } from './textures'
 
-export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality) {
+export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality, moored = false) {
   const reduced = quality === 'safe'
   const clipmap = new OceanClipmap(quality)
   const time = uniform(0), gain = uniform(1), strength = uniform(0)
@@ -119,7 +119,26 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality) {
   const litFoam = mix(color(0x85c6ca), color(0xfffcf1), facing)
   const fog = exp(range.mul(-.00052)).oneMinus().max(smoothstep(510, 1370, range))
   const horizon = skyAt(vec3(view.x.negate(), .0001, view.z.negate()))
-  material.colorNode = mix(mix(water, litFoam, foam), horizon, fog)
+  let shaded = mix(water, litFoam, foam)
+  if (moored) {
+    // Static S76 inspection only. Approximate the near-hull occlusion of
+    // skylight at the same world-space waterline as the fitted hull.
+    const station = positionWorld.z.add(3.68).div(6.32).clamp()
+    const width = station.oneMinus().pow(4.2).oneMinus().mul(1.18).sub(station.pow(5).mul(.14))
+    const extent = vec2(abs(positionWorld.x).sub(width),abs(positionWorld.z.add(.5)).sub(3.14))
+    const gap = length(extent.max(0)).add(extent.x.max(extent.y).min(0))
+    const leg = length(positionWorld.xz.sub(vec2(0,3.06))).sub(.16)
+    const edge = gap.min(leg)
+    const shade = smoothstep(-.08,.52,edge.add(chop.x.mul(.22))).oneMinus()
+    // Short-range reflection of the navy topsides and white cap rail.
+    // Vary the apparent height with the reflected ray and wind ripples.
+    const ripple = low.b.add(mid.b).sub(1).mul(.19).add(chop.x.mul(.65))
+    const band = edge.mul(abs(R.y).add(.22)).add(ripple)
+    const falloff = smoothstep(.06,.85,band).oneMinus().mul(smoothstep(.05,1.02,edge).oneMinus())
+    const reflection = mix(color(0x021629), color(0x6694a2), smoothstep(.25,.61,band))
+    shaded = mix(shaded,reflection,falloff.mul(.52)).mul(shade.mul(-.32).add(1))
+  }
+  material.colorNode = mix(shaded, horizon, fog)
   const ocean = new Mesh(clipmap.rings, material)
   ocean.frustumCulled = false
   scene.add(new BreakingWave(clipmap.centre, material), ocean, sky)
