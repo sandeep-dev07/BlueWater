@@ -1,3 +1,42 @@
+# Phase 06 — 27 December 2026
+
+[Free ride](http://localhost:5173/) · [1280 × 720 HUD](phase-06/chase-720.jpg) · [Pause menu](phase-06/menu.jpg) · [Settings](phase-06/settings.jpg) · [Debug instruments](phase-06/debug.jpg) · [Ring run](phase-06/rings.jpg)
+
+## Four views of the same ride
+
+Press **C** to cycle views and **R** to reset the current sea and mode to the start in Chase. **Esc** opens the pause menu. In Drone, drag to orbit and use the wheel for distance. I/J/K/L and −/+ provide keyboard equivalents. Drone movement changes the camera alone.
+
+| Capture | Camera | Minimum eye clearance in the motion test |
+| --- | --- | ---: |
+| [Chase](phase-06/chase.jpg) | Stabilized trailing arm with the wake and horizon in view | 1.99 m |
+| [Low chase](phase-06/close.jpg) | Lower and closer to the transom, with a wider view | 1.71 m |
+| [Helm](phase-06/helm.jpg) | The S76 HelmCamera socket behind the starboard console, with a vertical safety override near the water | 0.68 m |
+| [Drone](phase-06/drone.jpg) | Adjustable 12–34 m orbit, independent of steering | 10.06 m |
+
+The [capture harness](../tools/bench/camera.mjs) uses Big Wave seed `0xb10e`, throttle from reset and right steering from 1.4 to 3.6 s. It advances browser animation timestamps at 60 Hz, then holds them at tick 796. Interpolation displays 6.625 s. Every view has the same measured boat position and quaternion. The [capture record](phase-06/views.json) includes camera transforms, clearance and field of view. The test does not reposition the boat or override any forces.
+
+The [camera rig](../src/gameplay/CameraRig.ts) uses critically damped springs for the arm, elevation, orientation, field of view and helm clearance. View changes cut between rigs so the camera never travels through the hull. Exterior cameras trace the line to the stern and sample the upper surface at the eye and either side of it. An early test found a 6.04 m jump as the folded lip reached the helm. Looking ahead up to half a second near the breaker brought that down to 0.37 m for the same trace. A crest can still briefly obscure the boat. There is no terrain or solid scenery in this sea.
+
+Speed widens the chase field of view by up to four degrees and the helm by up to two. Reduced motion fixes the field of view, levels the helm, softens pitch and suppresses lens drops. It defaults to the system preference. The menu retains that preference, drone sensitivity and the checkpoint sound setting locally.
+
+## Instruments and rules
+
+The north-up chart shows 50 m range rings, recent ground track, moving breaker lines and boat bearing. The current world contains open water with no coastline to plot. The sea reading estimates local crest-to-trough height from 21 samples along the dominant wavelength. Trip distance integrates horizontal displacement and best speed uses horizontal ground speed.
+
+Free ride displays elapsed time. The optional **Ring run** gives 90 seconds to reach sequential gold markers. The active target has a 10 m horizontal capture radius. The map shows the next two markers and keeps the active target at the edge if it is out of range. Only the challenge shows hull health and capsize state. The timer and scoring run on the 120 Hz clock. Pausing clears controls, stops the clock, cancels the short Web Audio checkpoint cue and suspends its context. A fresh frame origin on resume excludes the time spent paused.
+
+**H** hides the overlay. **P** shows actual internal dimensions, rolling FPS and p95 over up to 180 frames, adapter, preset, draw calls, triangles, tracked resource estimates and dropped steps. This memory counter excludes allocations outside the renderer. **F** toggles fullscreen. The native dialog supports keyboard focus, Tab navigation, arrow keys for settings, Enter, Space and Esc. Coarse pointers expose extra steering and throttle buttons.
+
+## Verification
+
+- `pnpm test --disableConsoleIntercept` passed 57 tests across seven files. A 32-second, 60 FPS camera test over the moving breaker checked clearance, hull framing, bounded FOV, roll and frame-to-frame motion. No eye went underwater on that trace. Matched boats with and without camera switching and orbit input had identical simulation state snapshots. Previous physics and wake tests passed, including 72,000 steps of varied input.
+- `pnpm camera:check` and `pnpm camera:check --fallback` passed the four fixed views on hardware WebGPU and WebGL2 in Chrome 159 on the RTX 3050 A laptop. The two backends returned the same eye positions and clearance. The helm uses the socket for the active model detail level.
+- `pnpm camera:check --live` passed in Chrome at 1920 × 1080 and 1280 × 720. Balanced resized from 1440 × 810 to 960 × 540 internally. The test exercised full viewport coverage, fullscreen entry and exit, keyboard settings, orbit, zoom, HUD controls, both turns, braking, reverse, reset and clearing input on synthetic focus events. The ring test crossed a real target, paused during its cue and verified unchanged ticks, distance, score, health, particles, pose and view. It checked the audio context suspended and resumed without replaying the cue.
+- `pnpm ride:check --fallback` passed the previous driving checks. `pnpm camera:check --touch --draft` verified simultaneous throttle and steering followed by release in Chrome touch emulation at 896 × 414. No physical touch device was tested.
+- `pnpm build` passed strict TypeScript and Vite. The existing shared graphics and Rapier-containing ride bundles still trigger the size warning.
+
+---
+
 # Phase 05 — 27 December 2026
 
 [Drive the S76](http://localhost:5173/) · [Calm acceleration](phase-05/acceleration.jpg) · [Diagonal carve](phase-05/carve.jpg) · [Landing](phase-05/landing.jpg)

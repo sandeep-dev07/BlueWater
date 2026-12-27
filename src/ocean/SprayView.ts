@@ -54,13 +54,13 @@ export class SprayView {
     scene.add(this.mesh)
   }
 
-  draw(camera:PerspectiveCamera,t:number) {
+  draw(camera:PerspectiveCamera,t:number,reduceMotion=false) {
     camera.updateMatrixWorld()
     const v=camera.matrixWorldInverse.elements
     const projection=camera.projectionMatrix.elements
     const pool=this.spray
     let count=0
-    const lens=pool.lens(t)
+    const lens=reduceMotion?0:pool.lens(t)
     // Reserve a few of the same slots for short highlights at the edge of
     // the lens. Stay clear of the centre line, the instruments and the helm.
     if(lens>0) {

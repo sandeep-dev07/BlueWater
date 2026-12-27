@@ -1,41 +1,106 @@
-<canvas aria-label="Free ride on the S76. W for throttle, A and D to steer, S for reverse."></canvas>
-<div class="tint"></div>
-<header>
-  <div class="brand"><svg viewBox="0 0 40 28" width="38" fill="currentColor" aria-hidden="true"><path d="M1 18 39 1 28 19 21 16 39 1 17 14Z M4 22 28 19 21 25 9 25Z"/></svg> BLUEWATER <small>S76</small></div>
-  <div id="heading"><span id="rose">N</span> <strong id="bearing">000°</strong></div>
-  <div class="buttons">
-    <button id="sea" title="Cycle sea state">Big Wave</button>
-    <button id="pause" title="Pause (Esc)" aria-label="Pause"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2h4v12H3zM10 2h4v12h-4z"/></svg></button>
-  </div>
-</header>
+<canvas tabindex="-1" aria-label="BLUEWATER S76. W for throttle, A and D to steer, S to brake. Escape opens the menu."></canvas>
 <div id="message" role="status">Preparing free ride…</div>
-<footer>
-  <div class="gauge">
-    <svg viewBox="0 0 160 160" fill="none" stroke-linecap="round" aria-hidden="true">
-      <path class="arc" d="M24 127A73 73 0 1 1 136 127" stroke="#ffffff55" stroke-width="5"/>
-      <path id="dial" class="arc" d="M24 127A73 73 0 1 1 136 127" pathLength="100" stroke="#92ffe5" stroke-dasharray="0 100" stroke-width="5"/>
-      <g id="ticks"></g>
-    </svg>
-    <div><strong id="speed">0</strong><small>KNOTS</small></div>
-    <span id="gear">N</span>
-  </div>
-  <div id="tips"><kbd>W</kbd> Throttle <kbd>A</kbd><kbd>D</kbd> Steer <kbd>S</kbd> Brake / reverse <kbd>Shift</kbd> Boost <kbd>Space</kbd> Brace <kbd>R</kbd> Reset</div>
-  <div class="data">
-    <strong id="status">Afloat</strong>
-    <div class="bar"><label for="power">Thrust</label><meter id="power" min="0" max="1"></meter></div>
-    <div class="bar"><label for="hull">Hull</label><meter id="hull" min="0" max="100" value="100"></meter></div>
-  </div>
-</footer>
-<div id="overlay" hidden>
-  <section role="dialog" aria-modal="true" aria-labelledby="title">
-    <small>BLUEWATER &nbsp; / &nbsp; S76</small>
-    <h1 id="title">Ride paused</h1>
-    <div class="key"><span>Throttle</span><span>W / ↑</span></div>
-    <div class="key"><span>Brake, then reverse</span><span>S / ↓</span></div>
-    <div class="key"><span>Steer</span><span>A D / ← →</span></div>
-    <div class="key"><span>Boost and trim</span><span>Shift</span></div>
-    <div class="key"><span>Brake and brace</span><span>Space</span></div>
-    <div class="actions"><button id="resume">Resume</button><button id="reset">Reset &nbsp; R</button></div>
-    <nav><a href="?boat">Inspect S76</a><a href="?sea=big">Ocean study</a></nav>
-  </section>
+<div id="hud">
+  <div class="tint"></div>
+  <header>
+    <div class="identity">
+      <svg width="46" viewBox="0 0 40 28" fill="currentColor" aria-hidden="true"><path d="M1 18 39 1 28 19 21 16 39 1 17 14Z M4 22 28 19 21 25 9 25Z"/></svg>
+      <div><strong>BLUEWATER</strong><div class="run"><span id="mode">Free ride</span><time id="clock">00:00</time></div></div>
+    </div>
+    <div id="challenge" hidden>
+      <div><strong id="score"></strong> <span id="range"></span></div>
+      <div class="hull"><label for="health" id="condition">Hull</label><meter id="health" min="0" max="100" value="100"></meter></div>
+    </div>
+    <div class="buttons">
+      <button id="sea" title="Change sea state">
+        <svg viewBox="0 0 24 24"><path d="M2 9q5 0 6-4 4 6 8 0 2 4 6 4M2 15q5 0 6-4 4 6 8 0 2 4 6 4M2 20q5 0 6-4 4 6 8 0 2 4 6 4"/></svg>
+        <span id="seaName">Big Wave</span><span id="wave" title="Estimated local crest to trough height"></span>
+      </button>
+      <button id="camera" title="Change camera (C)">
+        <svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span id="viewName">Chase</span><kbd>C</kbd>
+      </button>
+      <button id="pause" title="Pause and settings (Esc)" aria-label="Pause and settings"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
+    </div>
+  </header>
+  <pre id="debug" hidden></pre>
+  <footer>
+    <div class="instruments">
+      <div class="gauge">
+        <svg viewBox="0 0 180 180" fill="none" aria-hidden="true">
+          <defs><linearGradient id="sweep" x1="0" x2="1"><stop stop-color="#54dbc9"/><stop offset=".85" stop-color="#b8ffed"/><stop offset="1" stop-color="#ffc468"/></linearGradient></defs>
+          <g id="ticks"></g>
+          <path class="arc" d="M34 137 A73 73 0 1 1 146 137" stroke="#ffffff47"/>
+          <path id="dial" class="arc" d="M34 137 A73 73 0 1 1 146 137" stroke="url(#sweep)" pathLength="100" stroke-dasharray="0 100"/>
+          <g id="needle"><path d="M86 6h8l-4 15Z" fill="#fff"/></g>
+        </svg>
+        <div class="digits"><strong id="speed">0</strong><span>knots</span><small id="metric">0 km/h</small></div>
+        <span id="gear">N</span>
+      </div>
+      <div class="data">
+        <strong id="status">Afloat</strong>
+        <div class="bar"><label for="power">Throttle</label><meter id="power" min="0" max="1"></meter></div>
+        <div class="bar"><label for="trim">Trim</label><meter id="trim" min="0" max="1"></meter></div>
+        <div class="trip"><span id="distance">0 m</span> <span>Best <b id="best">0 kn</b></span></div>
+      </div>
+    </div>
+    <div class="plotter">
+      <svg viewBox="-90 -90 180 180" id="chart" aria-label="North-up chart. A ring every 50 metres.">
+        <defs><clipPath id="bounds"><circle r="70"/></clipPath></defs>
+        <circle r="87" fill="#041e2ccc" stroke="#c9edff99"/>
+        <g id="compass"></g>
+        <g stroke="#aff5f945" fill="none"><path d="M-69 0H69M0 -69V69"/><circle r="69"/><circle r="46"/><circle r="23"/></g>
+        <g clip-path="url(#bounds)" fill="none">
+          <path id="crestLine" stroke="#9ae7ff" opacity=".57" stroke-width="2.5"/>
+          <path id="track" stroke="#86f7e2" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 4"/>
+          <circle id="nextRing" r="4" stroke="#ffd197" stroke-width="1.5"/>
+          <circle id="ring" r="6" stroke="#ffc267" stroke-width="3"/>
+        </g>
+        <g id="ship"><path d="M0-14 10 11 0 7-10 11Z" fill="#96ffeb" stroke="#022334" stroke-width="2"/><path d="M0-26V-16" stroke="#fff" stroke-width="2"/></g>
+        <g text-anchor="middle" fill="white" font-size="13" font-weight="650">
+          <text y="-71" fill="#99ffeb">N</text><text x="77" y="5">E</text><text y="81">S</text><text x="-77" y="5">W</text>
+        </g>
+      </svg>
+      <div id="heading"><span id="rose">NW</span> <strong id="bearing">333°</strong></div>
+    </div>
+  </footer>
+  <div id="tips"><kbd>W</kbd> Throttle <kbd>A</kbd><kbd>D</kbd> Steer <kbd>S</kbd> Brake / reverse <kbd>Esc</kbd> Menu</div>
+  <div id="notice" role="status" hidden></div>
 </div>
+<div id="touch" hidden>
+  <div><button data-key="KeyA" aria-label="Steer left">←</button><button data-key="KeyD" aria-label="Steer right">→</button></div>
+  <div><button data-key="KeyS">Brake</button><button data-key="KeyW">Gas</button></div>
+</div>
+<dialog id="overlay" aria-labelledby="title">
+  <div class="menu">
+    <div class="signature"><svg width="32" viewBox="0 0 40 28" fill="currentColor" aria-hidden="true"><path d="M1 18 39 1 28 19 21 16 39 1 17 14Z M4 22 28 19 21 25 9 25Z"/></svg> BLUEWATER <span>S76</span></div>
+    <h1 id="title">Ride paused</h1>
+    <div id="mainMenu">
+      <p id="summary"></p>
+      <div class="stack">
+        <button id="resume" autofocus>Resume <kbd>Esc</kbd></button>
+        <button id="settings">Settings <span aria-hidden="true">›</span></button>
+        <button id="modeSwitch">Start ring run</button>
+        <button id="reset">Reset ride <kbd>R</kbd></button>
+      </div>
+      <p id="rules">Ring run gives you 90 seconds to reach as many gold rings as you can.</p>
+      <details><summary>Controls</summary>
+        <dl><dt>Throttle</dt><dd>W / ↑</dd><dt>Brake, then reverse</dt><dd>S / ↓</dd><dt>Steer</dt><dd>A D / ← →</dd>
+        <dt>Boost and trim</dt><dd>Shift</dd><dt>Brake and brace</dt><dd>Space</dd><dt>Cycle cameras</dt><dd>C</dd>
+        <dt>Orbit drone</dt><dd>Drag / I J K L</dd><dt>Zoom drone</dt><dd>Wheel / − +</dd>
+        <dt>Hide HUD / Debug</dt><dd>H / P</dd><dt>Fullscreen</dt><dd>F</dd></dl>
+      </details>
+    </div>
+    <div id="preferences" hidden>
+      <div class="option"><label for="view">Camera</label><select id="view"><option value="chase">Chase</option><option value="close">Low chase</option><option value="helm">Helm</option><option value="drone">Drone</option></select></div>
+      <div class="option"><label for="sensitivity">Drone sensitivity</label><output id="multiplier" for="sensitivity"></output></div>
+      <input id="sensitivity" type="range" min="25" max="200" step="5" value="100">
+      <label class="option">Reduce motion<input type="checkbox" id="reduced"></label>
+      <label class="option">Ring sound<input type="checkbox" id="sounds" checked></label>
+      <label class="option">Debug instruments<input type="checkbox" id="stats"></label>
+      <button id="fullscreen">Enter fullscreen</button>
+      <p role="status" id="fullStatus"></p>
+      <button id="back">Back</button>
+    </div>
+  </div>
+</dialog>

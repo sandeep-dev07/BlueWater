@@ -9,6 +9,7 @@ export class Helm {
   clear() {
     this.keys.clear()
     Object.assign(this.input,idle)
+    document.querySelectorAll('#touch .held').forEach(b=>b.classList.remove('held'))
   }
 
   change(code:string,down:boolean) {
@@ -23,6 +24,24 @@ export class Helm {
   }
 
   bind(pause:(value?:boolean)=>void,reset:()=>void,paused:()=>boolean) {
+    const touch=document.getElementById('touch')
+    if(touch && matchMedia('(pointer: coarse)').matches) {
+      touch.hidden=false
+      touch.querySelectorAll<HTMLButtonElement>('[data-key]').forEach(button=>{
+        const code=button.dataset.key!
+        button.onpointerdown=e=>{
+          if(paused()) return
+          e.preventDefault()
+          button.setPointerCapture(e.pointerId)
+          button.classList.add('held')
+          this.change(code,true)
+        }
+        button.onlostpointercapture=()=>{
+          button.classList.remove('held')
+          this.change(code,false)
+        }
+      })
+    }
     window.addEventListener('keydown',e=>{
       if(e.altKey || e.ctrlKey || e.metaKey) return
       if(e.code==='Escape'||e.code==='KeyR') {
@@ -31,9 +50,10 @@ export class Helm {
           if(e.code==='Escape') pause()
           else reset()
         }
-      } else if(held.includes(e.code)) {
+      } else if(!paused() && held.includes(e.code)) {
+        if(e.code==='Space' && e.target instanceof HTMLButtonElement) return
         e.preventDefault()
-        if(!paused()&&!e.repeat) this.change(e.code,true)
+        if(!e.repeat) this.change(e.code,true)
       }
     })
     window.addEventListener('keyup',e=>this.change(e.code,false))

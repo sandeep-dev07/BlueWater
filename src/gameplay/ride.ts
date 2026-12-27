@@ -9,17 +9,20 @@ import { BreakerFrame } from '../ocean/BreakingWave'
 import { makeOcean } from '../ocean/Ocean'
 import { budgets } from '../ocean/OceanClipmap'
 import { daylight } from '../boat/lighting'
-import { loadS76 } from '../boat/S76'
+import { loadS76, partName } from '../boat/S76'
 import { Simulation, initPhysics } from '../boat/Simulation'
 import { sun } from '../ocean/textures'
 import { inspect } from '../render/diagnostic'
-import { Chase } from './Chase'
+import { CameraRig } from './CameraRig'
+import { GateCue, Voyage } from './Voyage'
+import { Marker } from './Marker'
+import { Instruments, el } from './Instruments'
+import { Menu } from './Menu'
 import markup from './ride.html?raw'
 import './ride.css'
 
 document.body.innerHTML=markup
 document.title='BLUEWATER · Free ride'
-const el=(id:string)=>document.getElementById(id)!
 const canvas=document.querySelector('canvas')!
 const query=new URLSearchParams(location.search)
 const benchmark=query.has('bench')
@@ -28,15 +31,13 @@ const field=new WaveField(options.find(o=>o===query.get('sea'))??'big')
 const frame=new BreakerFrame(field)
 const helm=new Helm()
 const clock=new FixedStep()
-const chase=new Chase()
-const label={calm:'Calm',swell:'Swell',big:'Big Wave'}
 const mix=(a:number,b:number,u:number)=>a+u*(b-a)
 let stopped=false
 
 function fail(reason:string) {
   if(stopped) return
   stopped=true
-  el('overlay').hidden=true
+  ;(el('overlay') as HTMLDialogElement).close()
   el('message').hidden=false
   el('message').textContent=reason+' '
   const retry=document.createElement('button')
@@ -58,7 +59,15 @@ async function boot() {
   const sim=new Simulation(frame)
   const {state:s,previous:a}=sim
   const scene=new Scene()
-  const camera=new PerspectiveCamera(56,1,.085,3000)
+  const camera=new PerspectiveCamera(55,1,.045,3000)
+  const socket=boat.root.getObjectByName(partName('HelmCamera',level))
+  if(!socket) throw Error('S76 helm socket unavailable')
+  const rig=new CameraRig(socket)
+  const trip=new Voyage()
+  trip.reset(s,frame)
+  const marker=new Marker(scene,frame)
+  const hud=new Instruments(trip,frame,rig)
+  const cue=new GateCue()
   renderer.shadowMap.enabled=quality!=='safe'
   const key=daylight(scene)
   const wake=new WakeTrail(quality)
@@ -85,74 +94,46 @@ async function boot() {
   }
   resize()
   window.addEventListener('resize',resize)
-  let paused=false, last=0, driven=false, hud=0, cpu=0, count=0
-  const pause=(next=!paused)=>{
-    helm.clear()
-    last=0
-    paused=next
-    el('overlay').hidden=!paused
-    document.body.dataset.paused=String(paused)
-  }
-  const reset=()=>{
+  document.addEventListener('fullscreenchange',resize)
+  let last=0,cpu=0,count=0
+  function reset(challenge=trip.challenge) {
     sim.reset()
     wake.reset()
     spray.reset()
     clock.reset()
-    chase.reset()
-    pause(false)
-    driven=false
-    hud=0
+    rig.reset()
+    hud.reset()
+    trip.reset(s,frame,challenge)
     cpu=count=0
+    menu.pause(false)
   }
-  helm.bind(pause,reset,()=>paused)
-  el('pause').onclick=()=>pause(true)
-  el('reset').onclick=reset
-  el('resume').onclick=()=>pause(false)
+  const menu=new Menu(helm,trip,rig,hud,s,cue,reset)
   el('sea').onclick=()=>{
     field.transition(options[(options.indexOf(field.sea)+1)%options.length]!)
-    el('sea').textContent=label[field.sea]
+    hud.draw(s,performance.now(),true)
+    canvas.focus()
   }
-  el('sea').textContent=label[field.sea]
-  el('ticks').innerHTML=Array.from({length:31},(_,i)=>
-    '<path transform="rotate('+(-130+i*260/30)+' 80 80)" stroke="#fff" opacity=".74" d="M80 14v'+(i%5?3:7)+'"/>').join('')
   document.body.classList.toggle('clean',query.has('clean'))
-  window.addEventListener('keydown',e=>{
-    if(e.code==='KeyH'&&!e.repeat) document.body.classList.toggle('clean')
-  })
-  pause(query.has('paused') || document.hidden)
+  menu.pause(query.has('paused') || document.hidden)
   const tick=()=>{
+    if(trip.finished) return
     sim.step(helm.input)
+    if(trip.step(s)) cue.play()
     const stern=Math.max(sim.touches[8]!.depth,sim.touches[9]!.depth)
     wake.step(s,stern/.1)
     spray.step(sim)
   }
-  function gauges() {
-    const knots=Math.round(Math.hypot(s.velocity.x,s.velocity.z)*1.94384)
-    el('speed').textContent=String(knots)
-    el('dial').setAttribute('stroke-dasharray',Math.min(100,knots*100/60)+' 100')
-    el('gear').textContent=s.braking?'B':s.reverse?'R':s.throttle>.03?'D':'N'
-    const q=boat.root.quaternion
-    const direction=Math.atan2(-2*(q.x*q.z+q.w*q.y),1-2*(q.x*q.x+q.y*q.y))
-    const degrees=Math.round(direction*180/Math.PI+360)%360
-    el('bearing').textContent=String(degrees).padStart(3,'0')+'°'
-    el('rose').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(degrees/45)%8]!
-    el('status').textContent=s.health<=0?'Engine out · R to reset':s.capsized?'Recovering':
-      s.airborne?'Airborne':s.lip>.3?'Breaking lip':s.wash>.3?'Whitewater':
-      helm.input.brace?'Braced':s.braking?'Braking':s.reverse?'Reverse':
-      s.trim>.5?'Boost':s.speed>11?'Planing':s.throttle>.05?'Under power':'Afloat'
-    el('power').setAttribute('value',String(Math.abs(s.throttle)))
-    el('hull').setAttribute('value',String(s.health))
-    driven ||= helm.input.gas||helm.input.brake
-    el('tips').classList.toggle('fade',driven&&s.seconds>1.5)
-  }
   function render(now:number) {
     if(stopped) return
-    const dt=paused||!last?0:Math.max(0,(now-last)/1000)
+    const dt=menu.paused||menu.skipDelta||!last?0:Math.max(0,(now-last)/1000)
     last=now
-    if(!paused) {
+    menu.skipDelta=false
+    if(!menu.paused) {
+      hud.frames.push(dt*1000)
       const t=performance.now()
       const steps=clock.advance(dt,tick)
       if(steps) { cpu+=performance.now()-t; count+=steps }
+      if(trip.finished) menu.pause(true)
     }
     const u=clock.alpha
     const time=mix(a.seconds,s.seconds,u)
@@ -161,9 +142,10 @@ async function boot() {
     boat.levels[level]!.drive(mix(a.rudder,s.rudder,u),mix(a.trim,s.trim,u),mix(a.propeller,s.propeller,u))
     key.target.position.copy(boat.root.position)
     key.position.copy(boat.root.position).addScaledVector(sun,9)
-    chase.follow(camera,boat.root,frame,time,s.speed,Math.min(.07,dt))
+    rig.follow(camera,boat.root,frame,time,s.speed,Math.min(.07,dt))
     wake.paint(time,boat.root.position.x,boat.root.position.z)
-    particles.draw(camera,time)
+    particles.draw(camera,time,rig.reduced)
+    marker.update(trip,time)
     ocean.update(camera,time,mix(a.gain,s.gain,u),mix(a.breaking,s.breaking,u))
     const measure=timer && !timerPending && draw++%15===0
     if(measure) timer.begin()
@@ -173,11 +155,23 @@ async function boot() {
       void timer.end().then(recordGpu)
     }
     if(stopped) return
-    if(!hud||now-hud>70) {
-      gauges()
-      hud=now
+    if(hud.draw(s,now) && hud.debug) {
+      const {memory,render}=renderer.info
+      const metrics=hud.frames
+      el('debug').textContent=[
+        adapter.api+'  '+adapter.acceleration+'  /  '+quality,
+        adapter.name,
+        canvas.width+' × '+canvas.height+' internal',
+        metrics.fps.toFixed(1)+' FPS    p95 '+metrics.p95.toFixed(1)+' ms',
+        render.drawCalls+' draws   '+render.triangles.toLocaleString()+' triangles',
+        (memory.total/1048576).toFixed(1)+' MiB tracked   '+memory.textures+' textures',
+        particles.visible+' sprites   '+clock.dropped+' dropped steps',
+      ].join('\n')
     }
     if(benchmark) document.body.dataset.profile=JSON.stringify({
+      view:rig.view,eye:camera.position.toArray(),angles:camera.rotation.toArray(),fov:camera.fov,clearance:rig.clearance,
+      socket:rig.eye.toArray(),reduced:rig.reduced,sensitivity:rig.sensitivity,trip:trip.distance,best:trip.best,
+      score:trip.score,challenge:trip.challenge,finished:trip.finished,cue:cue.active,audio:cue.state,
       tick:s.tick,pos:s.position.toArray(),rotation:s.rotation.toArray(),velocity:s.velocity.toArray(),
       seconds:time,knots:s.speed*1.94384,throttle:s.throttle,steer:s.rudder,trim:s.trim,
       gear:s.reverse?'R':s.braking?'B':s.throttle>.03?'D':'N',wet:s.wet,air:s.airborne,launches:s.launches,landings:s.landings,

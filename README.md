@@ -1,6 +1,6 @@
 # BLUEWATER
 
-Phase 05 opens on [S76 free ride](http://localhost:5173/) in Big Wave with a curved wake, spray and impact foam. The [Phase 03 inspector](http://localhost:5173/?boat), [Phase 02 breaker](http://localhost:5173/?sea=big), [Phase 01 Swell view](http://localhost:5173/?sea=swell&view=surface) and [Phase 00 diagnostics](http://localhost:5173/diagnostics.html) remain available.
+Phase 06 opens on [S76 free ride](http://localhost:5173/) in Big Wave. Press **C** to change view or **Esc** for settings, controls and the optional ring run. The [Phase 03 inspector](http://localhost:5173/?boat), [Phase 02 breaker](http://localhost:5173/?sea=big), [Phase 01 Swell view](http://localhost:5173/?sea=swell&view=surface) and [Phase 00 diagnostics](http://localhost:5173/diagnostics.html) remain available.
 
 ## Run on Windows
 
@@ -24,9 +24,18 @@ Start with Calm to learn the handling. Hold W to accelerate. In Big Wave, reset 
 | A and D or ← and → | Steer left and right |
 | Shift with throttle | Boost and trim assist |
 | Space | Brake and brace against impact |
-| R | Restore hull health, spawn and ocean clock in the selected sea |
-| Esc | Pause or resume |
+| C | Cycle Chase, Low chase, Helm and Drone |
+| Drag or I/J/K/L | Orbit the drone around the boat |
+| Wheel or −/+ | Zoom the drone |
+| R | Reset trip, health, position and ocean clock in the selected mode and sea. Return to Chase. |
+| Esc | Pause, resume or go back from Settings |
 | H | Toggle the display |
+| P | Toggle frame timing and rendering statistics |
+| F | Enter or exit fullscreen |
+
+Tab and Shift+Tab move through the menu. Use Enter or Space to activate a control and the arrow keys to adjust a selection or slider. Settings include camera selection, drone sensitivity, reduced motion, ring sound, debug instruments and fullscreen. Reduced motion levels the horizon, fixes FOV, softens pitch changes and disables lens drops. Camera sensitivity, reduced motion and ring sound are saved locally when available.
+
+The chart is north-up. Cyan shows heading, the dotted line is your recent course and pale blue curves show nearby breaking crests. Each range ring is 50 m. The wave reading estimates the height between the local trough and crest. In **Ring run**, follow gold markers for 90 seconds. Each target reached within 10 m earns one point. Esc pauses the countdown and checkpoint sound. Choose **Return to free ride** in the menu to leave the challenge.
 
 Free ride uses Rapier 3D WASM at 120 Hz. Try turning hard after five seconds of throttle in Calm to see the two wake arms follow the old course. Braking stops new prop wash. In Big Wave, hard landings briefly scatter water across the edges of the view. See the [phase record](docs/PHASE_STATUS.md) for tuning and verification.
 
@@ -67,6 +76,10 @@ Run these commands from a second terminal with the development server active. Th
 | `pnpm boat:check` | Rebuild in memory, compare the GLB byte-for-byte, inspect camera views, exercise the rig and measure all three LODs. |
 | `pnpm ride:check` | Drive with keyboard events, check braking, reverse, pause, input clearing, reset, crest and landing, then profile a 20-second live run. |
 | `pnpm ride:check --fallback` | Exercise the same controls on the reduced WebGL2 renderer. |
+| `pnpm camera:check` | Reproduce four views, the 720p chase and pause/settings captures at the same Big Wave instant. |
+| `pnpm camera:check --live` | Verify camera controls, keyboard menu, pause, ring sound, HUD, resize, fullscreen and driving controls. |
+| `pnpm camera:check --fallback` | Check all fixed views on WebGL2, saving images under test-results. |
+| `pnpm camera:check --touch --draft` | Exercise two simultaneous inputs in a touch-emulated Chrome viewport. |
 | `pnpm wake:check` | Measure 30 seconds of Big Wave at Balanced with GPU timestamps when supported. |
 | `pnpm wake:check --safe`, `--high` or `--fallback` | Time the other presets or WebGL2 on a ten-second Calm run under power. |
 | `pnpm wake:check --shots --record` | Capture acceleration, a diagonal carve and a landing. Write the local canvas video to `test-results/bluewater-ride.mp4`. |
