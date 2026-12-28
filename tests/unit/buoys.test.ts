@@ -4,7 +4,7 @@ import { Simulation, initPhysics } from '../../src/boat/Simulation'
 import { ModeManager, type Mode } from '../../src/gameplay/ModeManager'
 import { BreakerFrame } from '../../src/ocean/BreakingWave'
 import { WaveField } from '../../src/ocean/WaveField'
-import { knockSample } from '../../src/gameplay/EventSounds'
+import { knockSample } from '../../src/audio/Effects'
 import { region } from '../../src/world/WorldSeed'
 
 beforeAll(initPhysics)

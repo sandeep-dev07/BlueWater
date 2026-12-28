@@ -16,7 +16,7 @@ import { skies, skyNames } from '../environment/Atmosphere'
 import { inspect } from '../render/diagnostic'
 import { CameraRig } from './CameraRig'
 import { ModeManager } from './ModeManager'
-import { EventSounds } from './EventSounds'
+import { AudioMixer } from '../audio/AudioMixer'
 import { Marker } from './Marker'
 import { Instruments, el } from './Instruments'
 import { Menu, download } from './Menu'
@@ -38,7 +38,7 @@ const clock=new FixedStep()
 const mix=(a:number,b:number,u:number)=>a+u*(b-a)
 let stopped=false
 let game:ModeManager|undefined
-const cue=new EventSounds()
+const cue=new AudioMixer(benchmark)
 document.body.dataset.phase='Boot'
 
 function fail(reason:string) {
@@ -107,7 +107,7 @@ async function boot() {
   window.addEventListener('pagehide',e=>{
     if(e.persisted) return
     stopped=true
-    cue.quiet()
+    cue.dispose()
     manager.coast.chunks.dispose()
     manager.buoys.clear()
     sim.dispose()
@@ -182,9 +182,9 @@ async function boot() {
   }
   const tick=()=>{
     const before=s.tick
-    if(manager.step(helm.input)) cue.play()
+    if(manager.step(helm.input)) cue.ui('ping')
     if(before===s.tick) return
-    if(manager.buoys.impact) cue.hit(manager.buoys.impact)
+    cue.step(manager)
     const stern=Math.max(sim.touches[8]!.depth,sim.touches[9]!.depth)
     wake.step(s,stern/.1)
     spray.step(sim)
@@ -253,6 +253,7 @@ async function boot() {
     const t3=benchmark?performance.now():0
     wake.paint(time,boat.root.position.x,boat.root.position.z)
     particles.draw(camera,time,rig.reduced)
+    if(manager.phase==='Playing') cue.update(manager,wake,camera,rig.view)
     rain.draw(sky,time,budget.rain)
     marker.update(trip,time,camera.position)
     ocean.update(camera,time,mix(a.gain,s.gain,u),mix(a.breaking,s.breaking,u))
@@ -280,6 +281,7 @@ async function boot() {
         render.drawCalls+' draws   '+render.triangles.toLocaleString()+' triangles',
         (memory.total/1048576).toFixed(1)+' MiB tracked   '+memory.textures+' textures',
         land.chunks.active.size+' cells   '+land.sites.size+' islands',
+        Math.round(s.engineRPM)+' RPM   audio '+cue.state,
         particles.visible+' spray   '+rain.count+' rain   '+clock.dropped+' dropped steps',
       ].join('\n')
     }
@@ -299,7 +301,7 @@ async function boot() {
       socket:rig.eye.toArray(),reduced:rig.reduced,sensitivity:rig.sensitivity,trip:trip.distance,best:trip.best,
       mode:trip.mode,phase:manager.phase,outcome:trip.outcome,countdown:manager.countdown,energy:trip.energy,passed:trip.passed,
       gate:trip.gates[trip.passed],omega:s.omega.y,buoyHits:manager.buoys.hits,
-      score:trip.score,challenge:trip.challenge,finished:trip.finished,cue:cue.active,audio:cue.state,
+      score:trip.score,challenge:trip.challenge,finished:trip.finished,cue:cue.active,audio:cue.state,mixer:cue.profile(),engineRPM:s.engineRPM,
       tick:s.tick,pos:s.position.toArray(),rotation:s.rotation.toArray(),velocity:s.velocity.toArray(),
       seconds:time,knots:s.speed*1.94384,throttle:s.throttle,steer:s.rudder,trim:s.trim,
       gear:s.reverse?'R':s.braking?'B':s.throttle>.03?'D':'N',wet:s.wet,air:s.airborne,launches:s.launches,landings:s.landings,

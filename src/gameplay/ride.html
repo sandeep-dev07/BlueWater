@@ -54,8 +54,8 @@
       </div>
     </div>
     <div class="plotter">
-      <button id="gps" hidden title="Cycle Free Ride destination (M)" aria-label="Cycle navigation destination">
-        <span id="courseArrow">↑</span><span><strong id="place"></strong><small id="rangeTo"></small></span><kbd>M</kbd>
+      <button id="gps" hidden title="Cycle Free Ride destination (N)" aria-label="Cycle navigation destination">
+        <span id="courseArrow">↑</span><span><strong id="place"></strong><small id="rangeTo"></small></span><kbd>N</kbd>
       </button>
       <svg viewBox="-90 -90 180 180" id="chart" aria-label="North-up chart. A ring every 50 metres.">
         <defs><clipPath id="bounds"><circle r="70"/></clipPath></defs>
@@ -128,7 +128,7 @@
         <dl><dt>Throttle</dt><dd>W / ↑</dd><dt>Brake, then reverse</dt><dd>S / ↓</dd><dt>Steer</dt><dd>A D / ← →</dd>
         <dt>Boost and trim</dt><dd>Shift</dd><dt>Brake and brace</dt><dd>Space</dd><dt>Cycle cameras</dt><dd>C</dd>
         <dt>Orbit drone</dt><dd>Drag / I J K L</dd><dt>Zoom drone</dt><dd>Wheel / − +</dd>
-        <dt>Free Ride weather</dt><dd>T</dd><dt>Free Ride destination</dt><dd>M</dd><dt>Hide HUD / Debug</dt><dd>H / P</dd><dt>Fullscreen</dt><dd>F</dd></dl>
+        <dt>Free Ride weather</dt><dd>T</dd><dt>Free Ride destination</dt><dd>N</dd><dt>Mute sound</dt><dd>M</dd><dt>Hide HUD / Debug</dt><dd>H / P</dd><dt>Fullscreen</dt><dd>F</dd></dl>
       </details>
     </div>
     <div id="preferences" hidden>
@@ -137,7 +137,12 @@
       <input id="sensitivity" type="range" min="25" max="200" step="5" value="100">
       <label class="option">Reduce motion<input type="checkbox" id="reduced"></label>
       <label class="option">Reduce flashes<input type="checkbox" id="reduceFlash"></label>
-      <label class="option">Event sounds<input type="checkbox" id="sounds" checked></label>
+      <fieldset id="audioPanel">
+        <legend>Audio</legend>
+        <label class="option">Sound on · M<input type="checkbox" id="sounds" checked></label>
+        <label class="option">Reduced sound<input type="checkbox" id="reducedSound"></label>
+        <div id="mix"></div>
+      </fieldset>
       <label class="option">Debug instruments<input type="checkbox" id="stats"></label>
       <button id="fullscreen">Enter fullscreen</button>
       <p role="status" id="fullStatus"></p>

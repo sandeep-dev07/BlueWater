@@ -6,7 +6,8 @@ import { duration, el, knots, metres, type Instruments } from './Instruments'
 import { modes, type Mode, type ModeManager } from './ModeManager'
 import { readRecords, persist, updateBest } from './Records'
 import type { Outcome } from './Voyage'
-import type { EventSounds } from './EventSounds'
+import type { AudioMixer } from '../audio/AudioMixer'
+import { buses,labels } from '../audio/Mix'
 
 const input=(id:string)=>el(id) as HTMLInputElement
 const lessons={
@@ -45,7 +46,7 @@ export class Menu {
   get paused() { return this.game.phase!=='Playing' && this.game.phase!=='Loading' }
 
   constructor(private readonly helm:Helm,private readonly game:ModeManager,private readonly rig:CameraRig,
-              private readonly hud:Instruments,private readonly cue:EventSounds,private readonly reset:()=>void) {
+              private readonly hud:Instruments,private readonly cue:AudioMixer,private readonly reset:()=>void) {
     this.s=game.sim.state
     this.trip=game.trip
     const pref=this.records
@@ -55,18 +56,38 @@ export class Menu {
     const flashes=input('reduceFlash')
     flashes.checked=pref.reduceFlash
     sounds.checked=pref.sounds
+    const soft=input('reducedSound')
+    soft.checked=pref.reducedSound
     slider.value=String(pref.speed)
     const apply=()=>{
       rig.reduced=pref.reduced=reduced.checked
       game.sky.reduceFlash=pref.reduceFlash=flashes.checked
       pref.sounds=sounds.checked
+      pref.reducedSound=soft.checked
+      cue.configure(pref)
       pref.speed=slider.valueAsNumber
       rig.sensitivity=pref.speed/100
       el('multiplier').textContent=rig.sensitivity.toFixed(2)+'×'
       persist(pref)
     }
+    for(const bus of buses) {
+      const label=document.createElement('label'),level=document.createElement('input'),value=document.createElement('output')
+      label.htmlFor=level.id='mix-'+bus
+      label.textContent=labels[bus]
+      level.type='range'
+      level.value=String(pref.levels[bus])
+      value.htmlFor.add(level.id)
+      value.value=level.value+'%'
+      level.oninput=()=>{
+        value.value=level.value+'%'
+        pref.levels[bus]=level.valueAsNumber
+        apply()
+      }
+      el('mix').append(label,level,value)
+    }
     apply()
-    for(const option of [slider,sounds,reduced,flashes]) option.oninput=apply
+    for(const option of [slider,sounds,soft,reduced,flashes]) option.oninput=apply
+    for(const id of ['gps','weather','sea']) el(id).addEventListener('click',()=>cue.ui())
     this.launch.oncancel=e=>e.preventDefault()
     const choices=Array.from(this.launch.querySelectorAll<HTMLButtonElement>('[data-mode]'))
     choices.forEach((button,i)=>{
@@ -113,18 +134,28 @@ export class Menu {
     helm.bind(value=>value===undefined?this.toggle():this.pause(value),()=>{if(game.phase!=='Menu') this.start(this.trip.mode)},()=>this.paused)
     rig.bind(this.canvas,()=>this.paused)
     // Direct Free Ride links skip the menu's activation gesture.
-    const activate=()=>{
-      if(!this.paused && cue.state!=='running') cue.unlock(sounds.checked)
+    const activate=(e:Event)=>{
+      if(e.isTrusted && !this.paused && cue.state!=='running') cue.unlock()
     }
+    document.addEventListener('visibilitychange',()=>{if(document.hidden) cue.quiet()})
     window.addEventListener('pointerdown',activate)
+    // The mode button closes its dialog before this trusted click bubbles.
+    // A direct URL has no such click, even after a same-origin navigation.
+    window.addEventListener('click',activate)
     window.addEventListener('keydown',e=>{
       if(e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
       if(e.code==='KeyF') void this.fullscreen()
+      if(e.code==='KeyM' && (game.phase==='Playing'||game.phase==='Paused')) {
+        sounds.checked=!sounds.checked
+        apply()
+        if(sounds.checked) cue.ui()
+        hud.message(sounds.checked?'Sound on':'Muted  ·  M to unmute',this.s.seconds)
+      }
       if(this.paused) return
-      activate()
+      activate(e)
       if(e.code==='KeyC') this.setView()
       if(e.code==='KeyT' && this.trip.mode==='free') el('weather').click()
-      if(e.code==='KeyM' && this.trip.mode==='free') el('gps').click()
+      if(e.code==='KeyN' && this.trip.mode==='free') el('gps').click()
       if(e.code==='KeyH') {
         document.body.classList.toggle('clean')
         this.canvas.focus()
@@ -152,7 +183,7 @@ export class Menu {
     el('resume').hidden=el('settings').hidden=finished
     el('result').hidden=!finished
     el('reset').textContent=finished?'Play again   (R)':'Restart   (R)'
-    el('rules').textContent=tips[trip.mode]+(trip.mode==='free'?' Press M to navigate to the lighthouse, buoy channel or stone arch.':'')
+    el('rules').textContent=tips[trip.mode]+(trip.mode==='free'?' Press N to navigate to the lighthouse, buoy channel or stone arch.':'')
     el('summary').textContent=modes[trip.mode]+'  ·  '+duration(s.seconds)+'  ·  '+metres(trip.distance)+
       (finished && trip.challenge?'':'  ·  '+knots(trip.best)+' kn')
     el(finished?'reset':'resume').focus()
@@ -164,12 +195,12 @@ export class Menu {
     this.helm.clear()
     this.rig.clear()
     this.hud.frames.reset()
-    this.cue.quiet()
     el('lights').hidden=true
   }
 
   select() {
     this.clear()
+    this.cue.quiet()
     this.dialog.close()
     this.game.menu()
     this.reset()
@@ -194,7 +225,7 @@ export class Menu {
     this.reset()
     document.title='BLUEWATER · '+modes[mode]
     this.canvas.focus({preventScroll:true})
-    if(navigator.userActivation?.hasBeenActive) this.cue.unlock(input('sounds').checked)
+    this.cue.start()
     if(mode!=='free') this.hud.message(mode==='wave'?'Hold W  ·  Follow the shoulder  ·  Shift to boost':
       'Hold W  ·  Aim between the orange buoys',1)
   }
@@ -205,12 +236,14 @@ export class Menu {
     this.clear()
     this.game.pause(next)
     if(next) {
+      this.cue.quiet()
       this.dialog.showModal()
       this.home()
     } else {
       this.dialog.close()
       this.canvas.focus({preventScroll:true})
-      this.cue.unlock(input('sounds').checked)
+      this.cue.resume()
+      this.cue.ui()
     }
   }
 
@@ -221,6 +254,7 @@ export class Menu {
     const saved=persist(records)
     const wave=trip.challenge
     const win=trip.outcome==='finished' || trip.outcome==='survived'
+    this.cue.finish(win)
     const stat=wave?records.wave.toLocaleString()+' pts':split(records.trial)
     el('total').textContent=wave?trip.score.toLocaleString()+' pts':win?split(s.tick):trip.passed+' / '+trip.gates.length+' gates'
     el('record').textContent=(best?'New personal best':win?'Personal best  ·  '+stat:
@@ -262,6 +296,7 @@ export class Menu {
   private setView(view?:View) {
     if(view) this.rig.select(view)
     else this.rig.cycle()
+    this.cue.ui()
     this.hud.message(this.rig.view==='drone'?'Drag to orbit  ·  Scroll to zoom':viewNames[this.rig.view],this.s.seconds)
     this.hud.draw(this.s,performance.now(),true)
   }

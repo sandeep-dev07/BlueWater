@@ -13,6 +13,8 @@ export class BoatState {
   rudder=0
   trim=0
   propeller=0
+  engineRPM=760
+  engineLoad=0
   braking=false
   reverse=false
   airborne=false
@@ -40,6 +42,8 @@ export class BoatState {
     this.rudder=other.rudder
     this.trim=other.trim
     this.propeller=other.propeller
+    this.engineRPM=other.engineRPM
+    this.engineLoad=other.engineLoad
     this.braking=other.braking
     this.reverse=other.reverse
     this.airborne=other.airborne

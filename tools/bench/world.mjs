@@ -28,7 +28,7 @@ await withBrowser('chrome',async(page,browser)=>{
   await shot('departure')
   const choices=[]
   for(let i=0;i<3;i++) {
-    await keyboard.press('m')
+    await keyboard.press('n')
     await page.waitForTimeout(180)
     choices.push(await page.locator('#place').textContent())
   }

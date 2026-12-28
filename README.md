@@ -19,6 +19,12 @@ pnpm dev
 
 **Free Ride** starts immediately. Pick a heading, explore, reverse, or change the sea whenever you want.
 
+### Audio
+
+Click a mode or select it with Enter to start sound. With a direct ride link, click the water or press a driving key first. **M** mutes everything. **Esc → Settings → Audio** has separate sliders for master volume, engine, ocean and wake, weather, wildlife and coast, and interface. **Reduced sound** softens impacts, thunder and high frequencies. Press **P** for engine RPM and audio status.
+
+Try carving past a breaker, then switch from chase to the helm with **C** twice. The windshield softens the wind. Switch again to orbit in the drone and listen as the motor changes sides. [Watch a recorded ride with stereo audio](docs/phase-10/ride.mp4).
+
 ### Weather in Free Ride
 
 Press **T** or click the sky icon to cycle [Daylight](http://localhost:5173/?ride&sea=calm), [Sunset](http://localhost:5173/?ride&sea=calm&weather=sunset) and [Storm](http://localhost:5173/?ride&weather=storm). Each change takes eight seconds of game time. Sunset keeps the current sea. Storm builds a heavier, steeper sea with breaking crests, rain and windblown spray. Press **T** again to return to daylight and your previous sea, or use the sea button during a storm to return to Calm.
@@ -27,10 +33,10 @@ Press **T** or click the sky icon to cycle [Daylight](http://localhost:5173/?rid
 
 ### Explore the islands
 
-Start in [Calm](http://localhost:5173/?ride&sea=calm) for a clear view of the coastline. Press **M** or click the name above the compass to cycle destinations. Follow the gold arrow relative to the bow. The numeric range points to a specific landmark, and the chart zooms in automatically.
+Start in [Calm](http://localhost:5173/?ride&sea=calm) for a clear view of the coastline. Press **N** or click the name above the compass to cycle destinations. Follow the gold arrow relative to the bow. The numeric range points to a specific landmark, and the chart zooms in automatically.
 
 - **Cape Sol** has a striped lighthouse high above the cliffs. Slow down before reaching the beach.
-- **Emerald Cay** has a palm-lined lagoon. Steer around the six yellow buoys in Free Ride. They stop or deflect the hull on contact. Turn on **Event sounds** to hear the impact.
+- **Emerald Cay** has a palm-lined lagoon. Steer around the six yellow buoys in Free Ride. They stop or deflect the hull on contact. Their bells get louder as you approach. A hit makes a hollow knock.
 - **The Narrows** has a natural rock arch. Approach from the east or west and stay near the middle of the opening.
 
 There is open water beyond the 5 × 5 km chart. If the S76 runs aground, press **R** to return to deep water. [Island views and performance checks](docs/PHASE_STATUS.md)
@@ -52,14 +58,15 @@ Start with Calm to learn the handling. Hold W to accelerate. In Big Wave, reset 
 | R | Reset trip, health, position and ocean clock in the selected mode and sea. Return to Chase. |
 | Esc | Pause, resume or go back from Settings |
 | H | Toggle the display |
-| M | Cycle the Free Ride destination |
+| M | Mute or restore sound |
+| N | Cycle the Free Ride destination |
 | T | Cycle Daylight, Sunset and Storm in Free Ride |
 | P | Toggle frame timing and rendering statistics |
 | F | Enter or exit fullscreen |
 
-Tab and Shift+Tab move through the menu. Use Enter or Space to activate a control and the arrow keys to adjust a selection or slider. Settings include camera selection, drone sensitivity, reduced motion, event sounds, debug instruments and fullscreen. Reduced motion levels the horizon, fixes FOV, softens pitch changes and disables lens drops. Successful records, camera sensitivity, reduced motion and event sound preferences stay in this browser.
+Tab and Shift+Tab move through the menu. Use Enter or Space to activate a control and the arrow keys to adjust a selection or slider. Settings include camera selection, drone sensitivity, reduced motion, audio levels, debug instruments and fullscreen. Reduced motion levels the horizon, fixes FOV, softens pitch changes and disables lens drops. Successful records, camera sensitivity, reduced motion and audio preferences stay in this browser.
 
-The chart is north-up. Cyan shows heading, the dotted line is your recent course and pale blue curves show nearby breaking crests. Free Ride uses a variable scale. Timed modes keep the 50 m range rings. The wave reading estimates the height between the local trough and crest. Esc pauses the countdown and event sounds. Select **Choose mode** to return to the selector.
+The chart is north-up. Cyan shows heading, the dotted line is your recent course and pale blue curves show nearby breaking crests. Free Ride uses a variable scale. Timed modes keep the 50 m range rings. The wave reading estimates the height between the local trough and crest. Esc pauses the countdown and audio. Select **Choose mode** to return to the selector.
 
 Free ride uses Rapier 3D WASM at 120 Hz. Try turning hard after five seconds of throttle in Calm to see the two wake arms follow the old course. Braking stops new prop wash. In Big Wave, hard landings briefly scatter water across the edges of the view. See the [phase record](docs/PHASE_STATUS.md) for tuning and verification.
 
@@ -97,6 +104,7 @@ Run these commands from a second terminal with the development server active. Th
 | Command | Purpose |
 | --- | --- |
 | `pnpm test` | Check the model, waves, waterline, force limits, steering, collisions, recovery, ten minutes of simulated driving, frame pacing and rendering budgets. |
+| `pnpm audio:check` | Run the headless Chrome sound checks. Add `--record` to save the live game canvas and stereo mix to `test-results/bluewater-audio.webm`. |
 | `pnpm boat:check` | Rebuild in memory, compare the GLB byte-for-byte, inspect camera views, exercise the rig and measure all three LODs. |
 | `pnpm ride:check` | Drive with keyboard events, check braking, reverse, pause, input clearing, reset, crest and landing, then profile a 20-second live run. |
 | `pnpm ride:check --fallback` | Exercise the same controls on the reduced WebGL2 renderer. |

@@ -199,6 +199,14 @@ export class Simulation {
     s.wash=wash
     const grip=saturate(2.4*wet)
     const speed=Math.abs(s.speed)
+    // Outboard tachometer. Propeller slip under load and ventilation on
+    // launch change the crank speed without changing the tuned hull forces.
+    const throttle=Math.abs(s.throttle)
+    const propWet=saturate(5*(Math.max(this.touches[8]!.depth,this.touches[9]!.depth)))
+    s.engineLoad=propWet*throttle*saturate(.96-.014*speed+.24*Math.abs(s.rudder))
+    const revs=s.throttle<0?2110:3900+910*saturate(speed/21)+520*s.trim
+    const target=s.capsized||s.health<=0?0:760+throttle*(revs+670*(1-propWet)-180*s.engineLoad)
+    s.engineRPM+=(Math.min(6420,target)-s.engineRPM)*dt*(target>s.engineRPM?6:4)
     const engine=s.throttle>0 ? c.thrust*(1+s.trim*(c.boost-1)):c.reverse*saturate((8+s.speed)/2)
     const drive=engine*s.throttle*grip*(1-.52*wash)
     const targetYaw=-s.rudder*limit(s.speed*.11,.78)
