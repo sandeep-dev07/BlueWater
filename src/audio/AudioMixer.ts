@@ -171,6 +171,7 @@ export class AudioMixer {
   private options:Options={levels:levels(),sounds:true,reducedSound:false}
   private readonly scene=new Soundscape()
   private playing=false
+  private ignitionPending=false
   private failed=false
   private builds=0
   private countdown=-1
@@ -202,7 +203,10 @@ export class AudioMixer {
   }
   private ignite() {
     const g=this.graph
-    if(!g || !this.playing) return
+    // A pause can span worklet loading. Consume the start request only
+    // when both the ride and its graph are ready, once per ride.
+    if(!g || !this.playing || !this.ignitionPending) return
+    this.ignitionPending=false
     this.next=0
     g.mix(this.options)
     g.sources.port.postMessage({type:'ignite'})
@@ -245,8 +249,8 @@ export class AudioMixer {
     this.pod=5
     this.thunder=0
     this.graph?.clear(true)
+    this.ignitionPending=true
     this.resume()
-    this.ignite()
     if(restart) this.ui('reset')
   }
   resume() {
@@ -256,7 +260,8 @@ export class AudioMixer {
     if(this.ctx && this.ctx.state==='suspended') void this.ctx.resume().catch(e=>this.error(e))
     this.next=0
     const g=this.graph
-    if(g) ease(g.gate.gain,1,g.ctx.currentTime,.012)
+    if(this.ignitionPending) this.ignite()
+    else if(g) ease(g.gate.gain,1,g.ctx.currentTime,.012)
   }
   quiet() {
     this.playing=false
@@ -292,7 +297,8 @@ export class AudioMixer {
   step(game:ModeManager) {
     const id=this.scene.contact.step(game.sim,game.buoys.impact)
     if(id && this.playing && this.options.sounds) {
-      this.graph?.sound(id,this.scene.contact.strength*(this.options.reducedSound?.58:1),this.scene.engine)
+      const point=id==='gear'?this.scene.engine:this.scene.bow
+      this.graph?.sound(id,this.scene.contact.strength*(this.options.reducedSound?.58:1),point)
     }
   }
   update(game:ModeManager,wake:WakeTrail,camera:PerspectiveCamera,view:View) {

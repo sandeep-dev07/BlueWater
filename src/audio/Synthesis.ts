@@ -100,7 +100,7 @@ class Surface {
     this.scale=1/rate
   }
 
-  ocean(f:Feed,surge:number) {
+  ocean(f:Feed,surge:number,hissGain:number,washGain:number) {
     const n=this.water
     n.next()
     const wash=f.bubbles+.7*f.dive
@@ -113,8 +113,8 @@ class Surface {
     this.bubble*=this.bubbleDecay
     this.bubblePhase+=this.bubbleHz*(1.14-this.bubble)
     const bed=(n.bass*.83+n.body*.24+n.air*.039)*(.36+.51*f.sea+f.roll*.37)*surge
-    const hiss=(n.grain*.067+n.air*.17+n.body*.21)*f.hiss
-    return bed+hiss+wash*(n.body*.28+n.bass*.51+this.bubble*Math.sin(this.bubblePhase))
+    const hiss=(n.grain*.067+n.air*.17+n.body*.21)*hissGain
+    return bed+hiss+washGain*(n.body*.28+n.bass*.51+this.bubble*Math.sin(this.bubblePhase))
   }
 
   sky(f:Feed,gust:number) {
@@ -175,12 +175,17 @@ export class Synthesis {
     const curl=.94+.15*Math.sin(t*3.7)+.13*Math.sin(t*1.9)
     const surf=.47+.53*Math.sin(t*1.13+.61*Math.sin(t*.49))
     const pass=tau*(72+f.pass*23+Math.sin(.95*t)*3)/this.rate
+    // Balance only the localized spray and prop wash. Leave the rolling
+    // sea and submerged bubbles around the listener during turns.
+    const hissL=f.hiss*Math.sqrt(1-f.bowPan),hissR=f.hiss*Math.sqrt(1+f.bowPan)
+    const washL=f.bubbles*Math.sqrt(1-f.wakePan)+.7*f.dive
+    const washR=f.bubbles*Math.sqrt(1+f.wakePan)+.7*f.dive
     const l=this.left,r=this.right,b=this.breakers,s=this.shore,w=this.falls
     for(let i=0;i<engine.length;i++) {
       this.engineNoise.next()
       engine[i]=this.motor.sample(f,this.engineNoise)
-      sea[0]![i]=l.ocean(f,surge)*(1+f.turn*.27)
-      sea[1]![i]=r.ocean(f,1.65-surge*.84)*(1-f.turn*.27)
+      sea[0]![i]=l.ocean(f,surge,hissL,washL)
+      sea[1]![i]=r.ocean(f,1.65-surge*.84,hissR,washR)
       wind[0]![i]=l.sky(f,gust)
       wind[1]![i]=r.sky(f,gust)
       b.next();s.next();w.next()

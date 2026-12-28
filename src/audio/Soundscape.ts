@@ -6,6 +6,7 @@ import { gateRadius } from '../gameplay/Voyage'
 import type { View } from '../gameplay/CameraRig'
 import { period,width } from '../ocean/BreakingWave'
 import type { WakeTrail } from '../ocean/WakeTrail'
+import { waveSample } from '../ocean/WaveField'
 import { extent,region,samples,spacing } from '../world/WorldSeed'
 import { feed } from './Mix'
 import type { Effect } from './Effects'
@@ -90,6 +91,9 @@ export class ContactSounds {
 export class Soundscape {
   readonly drive=feed()
   readonly engine=new Emitter(95,12)
+  readonly bow=new Emitter(65,13)
+  readonly trail=new Emitter(58,10)
+  private readonly tailWater=waveSample()
   readonly breaker=new Emitter(148,32)
   readonly shore=new Emitter(205,42)
   readonly waterfall=new Emitter(175,29)
@@ -119,7 +123,9 @@ export class Soundscape {
     this.submerged=s.capsized || listener.y<water.height-.12
     f.dive=Number(this.submerged)
     this.cutoff=this.submerged?490:helm?9200:drone?11700:19800
-    this.engine.locate(camera,p.x+6*(q.x*q.z+q.w*q.y),p.y,p.z+3*(1-2*(q.x*q.x+q.y*q.y)))
+    const ax=2*(q.x*q.z+q.w*q.y),ay=2*(q.y*q.z-q.w*q.x),az=1-2*(q.x*q.x+q.y*q.y)
+    this.engine.locate(camera,p.x+3*ax,p.y+3*ay,p.z+3*az)
+    this.bow.locate(camera,p.x-2.6*ax,p.y-2.6*ay,p.z-2.6*az)
     this.engineGain=this.engine.gain*(helm?.7:drone?.72:1)*(s.capsized?.17:1)
     this.engineCutoff=(650+3960*saturate(s.engineRPM/6100)+s.engineLoad*1200)*(helm?.55:drone?.65:1)
     f.rpm=s.engineRPM
@@ -135,12 +141,24 @@ export class Soundscape {
     const a=frame.axis(side,t,train,this.axis)
     this.breaker.locate(camera,frame.fz*side+frame.fx*a.crest,4,-frame.fx*side+frame.fz*a.crest)
     f.crest=saturate(a.weight*.94+.55*s.lip+.82*s.wash)
-    const near=saturate(1-this.engine.distance/63)
+    // Only the forward stations produce bow hiss. Stern lift and motor
+    // ventilation must not keep the spray audible when the nose clears.
+    let spray=0
+    for(let i=0;i<6;i++) {
+      const hit=game.sim.touches[i]!
+      if(hit.depth>0) spray+=saturate(hit.depth/.12)*saturate(Math.abs(hit.speed)/22)
+    }
     f.turn=s.rudder*run
-    f.hiss=near*run*saturate(s.wet*3)*(1+.48*Math.abs(f.turn))*(helm?1.24:1)
+    f.hiss=this.bow.gain*Math.min(run,spray*.44)*(1+.48*Math.abs(f.turn))*(helm?1.24:1)
+    f.bowPan=this.bow.pan
     const tail=wake.count?wake.recent(Math.min(wake.count-1,5)):null
-    const wakeEnergy=tail?tail.energy*saturate(1-(t-tail.time)/2.7):0
-    f.bubbles=near*wakeEnergy*(helm?.58:1)
+    f.bubbles=f.wakePan=0
+    if(tail) {
+      const water=frame.field.sample(tail.x,tail.z,t,this.tailWater)
+      this.trail.locate(camera,tail.x,water.height,tail.z)
+      f.wakePan=this.trail.pan
+      f.bubbles=this.trail.gain*tail.energy*saturate(1-(t-tail.time)/2.7)*(helm?.58:1)
+    }
     const wind=4.8*sky.wind
     const apparent=Math.hypot(s.velocity.x-.39*wind,s.velocity.z-.92*wind)
     f.wind=saturate(apparent/33+sky.storm*.29)*(helm?.54:drone?1.12:1)

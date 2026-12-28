@@ -19,6 +19,37 @@ await withBrowser('chrome',async page=>{
     assert.ok(m.highWater<=14 && m.maxPeak<=.78)
     return p
   }
+  // Hold the completion of the actual worklet load across an early pause.
+  // On a cold start the user can open Settings before the graph is ready.
+  await page.goto(base+'?ride&menu&bench&sea=calm')
+  await page.waitForSelector('body[data-state=ready]')
+  await page.evaluate(()=>{
+    const load=AudioWorklet.prototype.addModule
+    AudioWorklet.prototype.addModule=async function(...args) {
+      await load.apply(this,args)
+      await new Promise(resolve=>{window.releaseAudio=resolve})
+    }
+  })
+  await page.click('#free')
+  await page.waitForFunction(()=>!!window.releaseAudio)
+  await key.press('Escape')
+  await page.waitForFunction(()=>JSON.parse(document.body.dataset.profile).audio==='suspended')
+  await page.evaluate(()=>window.releaseAudio())
+  await page.waitForFunction(()=>JSON.parse(document.body.dataset.profile).mixer.ready)
+  const early=await profile()
+  assert.equal(early.audio,'suspended')
+  assert.equal(early.mixer.maxPeak,0)
+  assert.equal(early.mixer.voices,0)
+  await page.click('#resume')
+  await page.waitForTimeout(950)
+  const resumed=await sample('Resume after delayed startup')
+  assert.equal(resumed.mixer.events.starter,1)
+  assert.ok(resumed.mixer.rms>.002)
+  await key.press('Escape')
+  await page.click('#resume')
+  await page.waitForTimeout(240)
+  assert.equal((await profile()).mixer.events.starter,1)
+  if(process.argv.includes('--startup-only')) return
   await page.goto(base+'?ride&menu&bench&sea=big'+(record?'&capture':''))
   await page.waitForSelector('body[data-state=ready]')
   const locked=await profile()

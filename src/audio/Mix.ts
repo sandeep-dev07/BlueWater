@@ -18,7 +18,7 @@ export function readLevels(value:unknown) {
 // through the message port.
 export function feed() {
   return {rpm:760,load:0,drive:0,boost:0,reverse:0,sea:0,roll:0,crest:0,hiss:0,
-    bubbles:0,wind:0,rain:0,turn:0,dive:0,shore:0,pass:0}
+    bowPan:0,bubbles:0,wakePan:0,wind:0,rain:0,turn:0,dive:0,shore:0,pass:0}
 }
 export type Feed=ReturnType<typeof feed>
 export type Command={type:'drive',values:Feed}|{type:'ignite'|'stop'}

@@ -7,7 +7,7 @@ Choosing a mode unlocks sound. Direct ride links wait for a click or driving key
 ## What drives the sound
 
 - The 120 Hz simulation estimates shaft RPM from throttle, gear, speed, steering load, trim and propeller immersion. This readout has no effect on the forces. The six-cylinder outboard integrates its crank phase continuously. Its exhaust, ignition pulses, intake, gear whine and pitch change as the propeller loads or clears the water.
-- Seven continuous sources run in an AudioWorklet. The camera samples the same breaker and ocean as the hull. Contact speed drives slaps, landings drive larger splashes, stern history drives bubbles and the storm blend drives wind and rain. The helm softens high frequencies. Capsize or a submerged camera adds bubbles and cuts the sound above 490 Hz.
+- Seven continuous sources run in an AudioWorklet. Bow hiss follows water-relative speed and contact at the six forward probes. Bubbles follow the recent stern track, so a camera turn moves spray and wash independently while the surrounding ocean stays wide. Contact speed drives slaps, landings drive larger splashes and the storm blend drives wind and rain. The helm softens high frequencies. Capsize or a submerged camera adds bubbles and cuts the sound above 490 Hz.
 - Camera-relative stereo panning and distance attenuation follow the motor, crest, shoreline, buoy channel, active gates and local ambience. The waterfall near the arch, gulls, passing motor and porpoise are sound sources only. The scene and physics contain no new vessels or animals.
 - All sound is synthesized locally from original code. There are no recordings in the sound bank, music, microphone input, paid services or new dependencies. The optional benchmark recorder captures the canvas and the post-limiter stereo bus.
 
@@ -15,11 +15,12 @@ Choosing a mode unlocks sound. Direct ride links wait for a click or driving key
 
 | Check | Result |
 | --- | --- |
-| Live run | Headless Chrome, production bundle, 48 kHz. After two seconds of idle at 760 RPM the run reached 4,828 RPM under throttle and 5,201 RPM in a boosted turn. The storm leg registered five launches and five landings. |
-| Levels | In-game peak −2.91 dBFS. The linked H.264/AAC capture measured −3.2 dBFS sample peak, −3.1 dBTP true peak and −14.3 LUFS integrated with FFmpeg. No normalization. No silent interval at or below −56 dBFS lasting 20 ms or longer. |
-| Lifecycle | Mute, pause, resume, hidden-page handling, repeated restarts, a simulated device-change event, reverse, both camera mixes, reduced sound, countdown, gate and bell passed. The run used one graph. Ten short effects overlapped during rapid resets, within the pool of 14. |
+| Early pause | The browser test delays the first worklet load until the ride is paused. Sound stays silent in the pause menu, the starter plays once on resume, and the next pause and resume leave the engine running without a second start. |
+| Live run | Headless Chrome, production bundle, 48 kHz. After two seconds of idle at 760 RPM the run reached 4,837 RPM under throttle and 5,192 RPM in a boosted turn. The storm leg registered five launches and five landings. |
+| Levels | In-game peak −3.02 dBFS. The linked H.264/AAC capture measured −2.3 dBFS sample peak, −2.2 dBTP true peak and −14.3 LUFS integrated with FFmpeg. No normalization. No silent interval at or below −56 dBFS lasting 20 ms or longer. |
+| Lifecycle | Mute, pause, resume, hidden-page handling, repeated restarts, a simulated device-change event, reverse, both camera mixes, reduced sound, countdown, gate and bell passed. The run used one graph. Eleven short effects overlapped during rapid resets, within the pool of 14. |
 | Capsize | In a separate browser check a deliberately inverted Rapier hull triggered one dive cue. The filter returned from 490 Hz to 19.8 kHz on recovery. Failure and success stopped the motor and released all short voices. |
-| Resources | Mono transient buffers total 1,496,160 bytes. The 10 s stereo storm synthesis test took 0.18 ms median, 0.28 ms p95 and 1.35 ms p99 per 128 samples at 48 kHz on the test host. The block duration is 2.67 ms. This times the synthesis kernel in Node, excluding browser scheduling, device latency and native effects. |
+| Resources | Mono transient buffers total 1,496,160 bytes. The isolated 10 s synthesis test took 0.14 ms median, 0.24 ms p95 and 0.46 ms p99 per 128 samples at 48 kHz. Under concurrent test load Node p99 reached 3.49 ms, above the 2.67 ms block duration. These are wall times in Node, separate from Chrome's audio thread. |
 | Listening limits | Reviewed downmixed excerpts and measured the stereo file. Physical headphones, hardware output switching and end-to-end device latency were unavailable. |
 
 Run `pnpm test --maxWorkers=4 --disableConsoleIntercept` and `pnpm build`. With `pnpm dev` running, use `pnpm audio:check --record` to capture a new WebM under `test-results/`. For the built game use `pnpm preview` and `pnpm audio:check --preview --record`. Inspect the delivery file with the following commands.

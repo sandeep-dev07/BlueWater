@@ -49,6 +49,19 @@ it('synthesizes six firings per two rotations, ramps speed, changes load and sto
   expect(rms(capture(0,0))).toBe(0)
 })
 
+it('pans the bow and the trailing wash independently without moving the ocean bed',()=>{
+  const render=(bowPan:number,wakePan:number,hiss:number,bubbles:number)=>{
+    const synth=new Synthesis(48000),out=buffers()
+    synth.command({type:'drive',values:{...feed(),bowPan,wakePan,hiss,bubbles}})
+    for(let i=0;i<160;i++) synth.render(out)
+    return out[1]!.map(rms)
+  }
+  expect(render(-.9,.9,0,0)).toEqual(render(.9,-.9,0,0))
+  const bow=render(-.9,.9,1,0),wake=render(-.9,.9,0,1)
+  expect(bow[0]!).toBeGreaterThan(2*bow[1]!)
+  expect(wake[1]!).toBeGreaterThan(2*wake[0]!)
+})
+
 it('renders finite stereo beds and impacts at device rates, with no sample repetition or oversized bank',()=>{
   for(const rate of [44100,48000,96000]) {
     const synth=new Synthesis(rate),out=buffers()
@@ -132,6 +145,37 @@ it('follows camera rotation, fades at range and locates coast, buoys and falls',
   s.update(game,wake,camera,'helm')
   expect(s.bell.gain).toBe(1)
   expect(s.waterfall.gain).toBe(0)
+  sim.dispose()
+})
+
+it('keeps bubbles on the stern track when the bow leaves the water and the camera turns',()=>{
+  const sim=new Simulation(new BreakerFrame(new WaveField('calm')))
+  const scene=new Soundscape(),game=new ModeManager(sim),wake=new WakeTrail('safe')
+  const camera=new PerspectiveCamera()
+  camera.position.set(0,1,0)
+  camera.updateMatrixWorld()
+  const s=sim.state
+  s.position.set(0,.3,0)
+  s.rotation.setFromAxisAngle(camera.up,Math.PI/2)
+  s.speed=16
+  s.velocity.set(-16,0,0)
+  s.throttle=1
+  wake.step(s,1)
+  for(const hit of sim.touches) {hit.depth=.15;hit.speed=16}
+  scene.update(game,wake,camera,'drone')
+  expect(scene.drive.bowPan).toBeLessThan(-.65)
+  expect(scene.drive.wakePan).toBeGreaterThan(.65)
+  expect(scene.drive.hiss).toBeGreaterThan(.5)
+  for(const hit of sim.touches.slice(0,6)) hit.depth=0
+  camera.rotation.y=Math.PI
+  camera.updateMatrixWorld()
+  scene.update(game,wake,camera,'drone')
+  expect(scene.drive.hiss).toBe(0)
+  expect(scene.drive.bubbles).toBeGreaterThan(.5)
+  expect(scene.drive.wakePan).toBeLessThan(-.65)
+  wake.reset()
+  scene.update(game,wake,camera,'drone')
+  expect(scene.drive.bubbles).toBe(0)
   sim.dispose()
 })
 
