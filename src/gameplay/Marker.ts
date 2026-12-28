@@ -66,6 +66,10 @@ export class Marker {
     this.pairs[0]!.group.add(this.number)
     for(const p of this.pairs) scene.add(p.group)
   }
+  dispose() {
+    for(const badge of this.badges) badge.dispose()
+    this.number.material.dispose()
+  }
   update(trip:Voyage,time:number,eye:{x:number,z:number}) {
     const {frame}=this
     for(let i=0;i<this.pairs.length;i++) {

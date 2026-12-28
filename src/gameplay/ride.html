@@ -1,5 +1,8 @@
 <canvas tabindex="-1" aria-label="BLUEWATER S76. W for throttle, A and D to steer, S to brake. Escape opens the menu."></canvas>
-<div id="message" role="status">Preparing BLUEWATER…</div>
+<div id="message" role="status">
+  <strong>BLUEWATER</strong><span id="loadText">Starting the renderer</span>
+  <progress id="loadBar" max="8" value="1" aria-label="Loading BLUEWATER"></progress>
+</div>
 <div id="hud">
   <div class="tint"></div>
   <header>
@@ -78,7 +81,7 @@
       <div id="heading"><span id="rose">NW</span> <strong id="bearing">333°</strong></div>
     </div>
   </footer>
-  <div id="tips"><kbd>W</kbd> Throttle <kbd>A</kbd><kbd>D</kbd> Steer <kbd>S</kbd> Brake / reverse <kbd>Esc</kbd> Menu</div>
+  <div id="tips" hidden><span id="instruction"></span><button id="skip" title="Skip guide (G)">Skip <kbd>G</kbd></button></div>
   <div id="notice" role="status" hidden></div>
 </div>
 <div id="touch" hidden>
@@ -106,7 +109,16 @@
       </button>
     </div>
     <p id="lesson"></p>
-    <div class="quick"><kbd>W</kbd> Throttle　<kbd>A</kbd> <kbd>D</kbd> Steer　<kbd>S</kbd> Brake</div>
+    <div id="voyageOptions">
+      <label>Free Ride sea<select id="startSea"><option value="calm">Calm</option><option value="swell">Swell</option><option value="big">Big Wave</option><option value="storm">Storm</option></select></label>
+      <label>Graphics<select id="graphics"></select></label>
+    </div>
+    <p id="compatibility" role="status" hidden></p>
+    <div id="utility">
+      <button id="options">Settings</button>
+      <button id="help">Controls</button>
+      <button id="expand" aria-label="Enter fullscreen" title="Enter fullscreen (F)"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+    </div>
   </div>
 </dialog>
 <dialog id="overlay" aria-labelledby="title">
@@ -119,34 +131,50 @@
       <div class="stack">
         <button id="resume" autofocus>Resume <kbd>Esc</kbd></button>
         <button id="settings">Settings <span aria-hidden="true">›</span></button>
-        <button id="modeSwitch">Choose mode</button>
+        <button id="modeSwitch">Return to main menu</button>
         <button id="reset">Restart <kbd>R</kbd></button>
         <button id="trace">Save input replay <span aria-hidden="true">↓</span></button>
       </div>
       <p id="rules"></p>
-      <details><summary>Controls</summary>
+      <details id="controlList"><summary>Controls</summary>
         <dl><dt>Throttle</dt><dd>W / ↑</dd><dt>Brake, then reverse</dt><dd>S / ↓</dd><dt>Steer</dt><dd>A D / ← →</dd>
         <dt>Boost and trim</dt><dd>Shift</dd><dt>Brake and brace</dt><dd>Space</dd><dt>Cycle cameras</dt><dd>C</dd>
         <dt>Orbit drone</dt><dd>Drag / I J K L</dd><dt>Zoom drone</dt><dd>Wheel / − +</dd>
-        <dt>Free Ride weather</dt><dd>T</dd><dt>Free Ride destination</dt><dd>N</dd><dt>Mute sound</dt><dd>M</dd><dt>Hide HUD / Debug</dt><dd>H / P</dd><dt>Fullscreen</dt><dd>F</dd></dl>
+        <dt>Free Ride weather</dt><dd>T</dd><dt>Free Ride destination</dt><dd>N</dd><dt>Mute sound</dt><dd>M</dd><dt>Hide HUD / Debug</dt><dd>H / P</dd><dt>Fullscreen</dt><dd>F</dd>
+        <dt>Pause / Resume</dt><dd>Esc</dd><dt>Restart</dt><dd>R</dd><dt>Skip guide</dt><dd>G</dd></dl>
       </details>
     </div>
     <div id="preferences" hidden>
-      <div class="option"><label for="view">Camera</label><select id="view"><option value="chase">Chase</option><option value="close">Low chase</option><option value="helm">Helm</option><option value="drone">Drone</option></select></div>
+      <fieldset id="displayPanel">
+      <legend>Display and controls</legend>
+      <div id="cameraOption" class="option"><label for="view">Camera</label><select id="view"><option value="chase">Chase</option><option value="close">Low chase</option><option value="helm">Helm</option><option value="drone">Drone</option></select></div>
       <div class="option"><label for="sensitivity">Drone sensitivity</label><output id="multiplier" for="sensitivity"></output></div>
       <input id="sensitivity" type="range" min="25" max="200" step="5" value="100">
       <label class="option">Reduce motion<input type="checkbox" id="reduced"></label>
       <label class="option">Reduce flashes<input type="checkbox" id="reduceFlash"></label>
+      <div class="option"><label for="profile">Graphics</label><select id="profile"></select></div>
+      <label class="option">30-second guide<input type="checkbox" id="tutorial"></label>
+      <label class="option">Debug instruments<input type="checkbox" id="stats"></label>
+      </fieldset>
       <fieldset id="audioPanel">
         <legend>Audio</legend>
         <label class="option">Sound on · M<input type="checkbox" id="sounds" checked></label>
         <label class="option">Reduced sound<input type="checkbox" id="reducedSound"></label>
         <div id="mix"></div>
       </fieldset>
-      <label class="option">Debug instruments<input type="checkbox" id="stats"></label>
-      <button id="fullscreen">Enter fullscreen</button>
+      <div id="actions">
+        <button id="fullscreen">Enter fullscreen</button>
+        <button id="restore">Restore defaults</button>
+        <button id="back">Back</button>
+      </div>
       <p role="status" id="fullStatus"></p>
-      <button id="back">Back</button>
+      <p role="status" id="prefStatus"></p>
     </div>
   </div>
 </dialog>
+<dialog id="manual" aria-labelledby="manualTitle"><div class="menu">
+  <h1 id="manualTitle">Controls</h1>
+  <p>Follow the gold arrow on the compass in Free Ride. The chart stays north-up.</p>
+  <div id="keys"></div>
+  <button id="closeHelp">Back</button>
+</div></dialog>

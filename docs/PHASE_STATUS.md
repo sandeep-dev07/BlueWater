@@ -1,8 +1,57 @@
+# Phase 11 — Start menu, settings and recovery
+
+[Play locally](http://localhost:5173/) · [Start menu at 720p](phase-11/start.jpg) · [Start menu at 1080p](phase-11/menu-wide.jpg) · [Settings](phase-11/preferences.jpg) · [First ride](phase-11/guide.jpg)
+
+The menu frames the existing S76 and ocean in the game engine with the simulation clock stopped. Choose **Big Wave Challenge**, **Free Ride** or **Time Trial** by clicking or using the arrow keys and Enter. Free Ride offers Calm, Swell, Big Wave and Storm. The timed events keep their own starting conditions.
+
+**Esc** pauses the ride. From there you can [change settings](phase-11/settings.jpg), resume, restart or return to the main menu. **F** toggles fullscreen, **M** toggles mute and **P** shows frame timing and renderer counters. The first 30 seconds of simulation include brief navigation and handling hints. They disappear during a launch, heavy impact, capsize or dangerous wave encounter. **G** skips the guide. Re-enable it in Settings.
+
+## Loading and local data
+
+- The progress bar tracks renderer setup, local assets, physics, sound preparation, scene assembly and shader compilation. The first ride warms the chase view before the simulation clock starts. Preparing samples uses no audio context. Sound requires a trusted mode activation or a click in a direct ride.
+- The version 1 browser record retains best scores, course rotation, sea state, graphics, accessibility, camera sensitivity, guide status, debug display, mute and six independent sound levels. Older records receive defaults for missing fields. Restore defaults keeps records and course rotation. When browser storage is blocked the current tab still works.
+- The game uses local assets and requires no account. After the game and sound have loaded, the current tab continues to work offline. A new page load or a recovery reload needs the local server.
+
+## Graphics and recovery
+
+Auto selects Balanced for recognized high-performance WebGPU hardware and Safe for uncertain adapters. [WebGL2 fallback](phase-11/fallback.jpg) and software rendering are restricted to Safe. A profile switch rebuilds water and environmental detail and clears temporary spray and wake history. The boat, position, score, simulation clock and mixer stay intact.
+
+On [graphics loss](phase-11/lost.jpg), the game stops the frame loop, releases listeners and audio, disposes the render and physics resources and offers a Safe retry. Save the input replay before retrying if a ride was in progress. When neither WebGPU nor WebGL2 can start, the recovery menu still explains the problem and shows the controls.
+
+## Verification
+
+| Check | Result |
+| --- | --- |
+| Build and unit tests | TypeScript and Vite passed. 99 tests passed across 14 files. Vite warns about the size of the graphics and physics bundles. |
+| First run and preferences | Checked keyboard mode selection, mouse controls, click-gated sound, saved levels and settings, invalid JSON recovery, restoring defaults, skipping the guide and returning to the menu. |
+| Audio regression | The 48 kHz run passed delayed startup, pause and resume, mute, reduced sound, engine-only playback, zeroed sources, checkpoint cues and saved mute after reload. The run peaked at −3.17 dBFS with up to eight simultaneous effects. |
+| In a ride | Checked blur clearing throttle, keyboard focus outside the game, pausing, resuming, restarting, fullscreen and resizing between 1280 × 720 and 1920 × 1080. |
+| Offline | Disabled the browser network after loading. Switched profiles while paused, verified unchanged tick and position, resumed driving, restarted and returned to the menu. No requests to external hosts. |
+| Graphics | Headless Chrome reported hardware WebGPU on NVIDIA Lovelace. Auto chose Balanced. After switching to Safe, the initial 853 × 480 render at a 1280 × 720 viewport reported zero dropped simulation steps at 1.6 seconds. This short startup sample measures readiness only. |
+| Slow frames | Injecting an extra 66 ms into each animation frame reduced the render scale from 0.75 to 0.70. |
+| Recovery | Destroyed the active WebGPU device. With WebGPU hidden, drove on WebGL2 Safe, triggered the WebGL context loss extension and retried successfully. With both APIs disabled, the controls and browser guidance remained available. These were browser tests. No physical driver reset was attempted. |
+| Ten restarts | After one warm restart the next ten left the same 168 geometries, 16 textures, 34 programs, 2 colliders, 1 audio graph and 31,684,624 tracked renderer bytes. Listener counts stayed at 24 on window, 4 on document and 5 on canvas. The counters cover tracked resources only and exclude system-wide VRAM usage. |
+
+To reproduce from the project root, run the following in PowerShell.
+
+```powershell
+pnpm build
+pnpm test --maxWorkers=4 --disableConsoleIntercept
+pnpm preview
+```
+
+Keep the preview running and use another terminal for the [player checks](../tools/bench/player.mjs) and audio regression. Add `--capture` to the player command to refresh the screenshots in this report.
+
+```powershell
+pnpm player:check --preview
+pnpm audio:check --preview
+```
+
 # Phase 10 — Reactive audio
 
 [Play locally](http://localhost:5173/) · [Watch the 28-second stereo recording](phase-10/ride.mp4) · [Mixer](../src/audio/AudioMixer.ts) · [Browser test](../tools/bench/audio.mjs)
 
-Choosing a mode unlocks sound. Direct ride links wait for a click or driving key on that page. **M** toggles mute, **N** cycles Free Ride destinations and **Esc → Settings → Audio** controls six persistent levels and reduced sound. Pause and tab hiding quiet the mix and suspend the context. Use **P** for the tachometer and audio state.
+Choosing a mode unlocks sound. As of Phase 11, direct ride links wait for a click on that page. **M** toggles mute, **N** cycles Free Ride destinations and **Esc → Settings → Audio** controls six persistent levels and reduced sound. Pause and tab hiding quiet the mix and suspend the context. Use **P** for the tachometer and audio state.
 
 ## What drives the sound
 

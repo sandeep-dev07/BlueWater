@@ -29,6 +29,7 @@ export const effects={
 } as const satisfies Record<string,[Bus,number]>
 export type Effect=keyof typeof effects
 export type Bank=Record<Effect,AudioBuffer>
+export type Samples=Record<Effect,Float32Array>
 const tau=2*Math.PI
 const sin=Math.sin,exp=Math.exp
 
@@ -100,11 +101,24 @@ export function fillEffect(name:Effect,data:Float32Array,rate:number) {
   }
 }
 
-export function buildBank(ctx:AudioContext) {
+// Prepare plain samples alongside asset loading. Yield between clips so
+// the loading screen can repaint, without unlocking a sound device.
+export async function prepareSamples() {
+  const data={} as Samples
+  for(const id of Object.keys(effects) as Effect[]) {
+    data[id]=new Float32Array(Math.round(effects[id][1]*24000))
+    fillEffect(id,data[id],24000)
+    await new Promise<void>(resolve=>setTimeout(resolve,0))
+  }
+  return data
+}
+
+export function buildBank(ctx:AudioContext,samples:Samples|undefined) {
   const bank={} as Bank
   for(const id of Object.keys(effects) as Effect[]) {
     const clip=ctx.createBuffer(1,Math.round(effects[id][1]*24000),24000)
-    fillEffect(id,clip.getChannelData(0),clip.sampleRate)
+    if(samples) clip.getChannelData(0).set(samples[id])
+    else fillEffect(id,clip.getChannelData(0),clip.sampleRate)
     bank[id]=clip
   }
   return bank

@@ -208,7 +208,8 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
   material.colorNode = mix(shaded, air.horizon, fog).add(air.grain.mul(.002))
   const ocean = new Mesh(clipmap.rings, material)
   ocean.frustumCulled = false
-  scene.add(new BreakingWave(clipmap.centre, material), ocean, sky)
+  const breaker=new BreakingWave(clipmap.centre, material)
+  scene.add(breaker, ocean, sky)
   function update(camera: PerspectiveCamera, seconds: number, amplitude=frame.field.gain, breaking=frame.field.breaking) {
     sky.position.copy(camera.position)
     time.value = seconds
@@ -223,5 +224,14 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
     }
     clipmap.follow(camera.position.x, camera.position.z)
   }
-  return { clipmap, update, details, skyColor:air.sky }
+  function dispose() {
+    scene.remove(breaker,ocean,sky)
+    clipmap.rings.dispose()
+    clipmap.centre.dispose()
+    sky.geometry.dispose()
+    skyMaterial.dispose()
+    material.dispose()
+    details.dispose()
+  }
+  return { clipmap, update, details, skyColor:air.sky, dispose }
 }

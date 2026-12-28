@@ -11,6 +11,16 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
+## Start a ride
+
+On the [main menu](http://localhost:5173/) choose the Free Ride sea, choose a graphics profile and select a mode. Up and Down move between modes. Enter launches the selected ride. The timed events keep their own sea states. [Settings](docs/phase-11/preferences.jpg) includes motion and flash reduction, six audio controls, the guide and debug instruments. **Restore defaults** keeps best scores.
+
+**Auto** selects Balanced for recognized higher-performance WebGPU adapters and Safe for uncertain or lower-power hardware. WebGL2 and software fallback use Safe. Switch profiles from the menu or while paused. A change rebuilds local ocean detail and clears temporary spray and wake history. It preserves position, score and the simulation clock.
+
+The first 30 seconds of riding include short hints. Press **G** or click **Skip** to dismiss them. Replay them by enabling **30-second guide** in Settings. Press **Esc → Return to main menu** to quit a ride. To exit completely, close the tab. No account is required. Best scores and preferences are saved only in the current browser on this local address.
+
+For the local release run `pnpm build` and `pnpm preview`, then open [the production game](http://localhost:4173/). Keep the server running for new tabs and reloads. After the game and audio have loaded, a ride can continue offline. If graphics stop, use **Retry in Safe graphics**. You can save the current input replay before retrying.
+
 ## Modes
 
 **Big Wave Challenge** gives you two minutes to keep the hull and momentum intact. Hold W and steer towards the shoulder arrow. Use Shift to build speed up the face. Brace with Space on hard entries. Carve across steep water and link clean landings within six seconds to build a multiplier up to 3×. Leaving the breakers, idling and getting caught in whitewater drain momentum. The results show your scored distance, top speed, face and crest time, controlled air, landings and crashes.
@@ -21,7 +31,7 @@ pnpm dev
 
 ### Audio
 
-Click a mode or select it with Enter to start sound. With a direct ride link, click the water or press a driving key first. **M** mutes everything. **Esc → Settings → Audio** has separate sliders for master volume, engine, ocean and wake, weather, wildlife and coast, and interface. **Reduced sound** softens impacts, thunder and high frequencies. Press **P** for engine RPM and audio status.
+Click a mode or select it with Enter to start sound. With a direct ride link, click the water first. **M** mutes everything. **Esc → Settings → Audio** has separate sliders for master volume, engine, ocean and wake, weather, wildlife and coast, and interface. **Reduced sound** softens impacts, thunder and high frequencies. Press **P** for engine RPM and audio status.
 
 Try carving past a breaker, then switch from chase to the helm with **C** twice. The windshield softens the wind. Switch again to orbit in the drone and listen as the motor changes sides. [Watch a recorded ride with stereo audio](docs/phase-10/ride.mp4).
 
@@ -57,6 +67,7 @@ Start with Calm to learn the handling. Hold W to accelerate. In Big Wave, reset 
 | Wheel or −/+ | Zoom the drone |
 | R | Reset trip, health, position and ocean clock in the selected mode and sea. Return to Chase. |
 | Esc | Pause, resume or go back from Settings |
+| G | Skip the 30-second guide |
 | H | Toggle the display |
 | M | Mute or restore sound |
 | N | Cycle the Free Ride destination |
@@ -66,11 +77,11 @@ Start with Calm to learn the handling. Hold W to accelerate. In Big Wave, reset 
 
 Tab and Shift+Tab move through the menu. Use Enter or Space to activate a control and the arrow keys to adjust a selection or slider. Settings include camera selection, drone sensitivity, reduced motion, audio levels, debug instruments and fullscreen. Reduced motion levels the horizon, fixes FOV, softens pitch changes and disables lens drops. Successful records, camera sensitivity, reduced motion and audio preferences stay in this browser.
 
-The chart is north-up. Cyan shows heading, the dotted line is your recent course and pale blue curves show nearby breaking crests. Free Ride uses a variable scale. Timed modes keep the 50 m range rings. The wave reading estimates the height between the local trough and crest. Esc pauses the countdown and audio. Select **Choose mode** to return to the selector.
+The chart is north-up. Cyan shows heading, the dotted line is your recent course and pale blue curves show nearby breaking crests. Free Ride uses a variable scale. Timed modes keep the 50 m range rings. The wave reading estimates the height between the local trough and crest. Esc pauses the countdown and audio. Select **Return to main menu** to choose another ride.
 
 Free ride uses Rapier 3D WASM at 120 Hz. Try turning hard after five seconds of throttle in Calm to see the two wake arms follow the old course. Braking stops new prop wash. In Big Wave, hard landings briefly scatter water across the edges of the view. See the [phase record](docs/PHASE_STATUS.md) for tuning and verification.
 
-The default [Balanced ride](http://localhost:5173/?ride) allows 2,000 active spray particles. [Safe](http://localhost:5173/?ride&quality=safe) allows 800 and [High](http://localhost:5173/?ride&quality=high) allows 4,000. WebGL2 uses Safe.
+The [Balanced ride](http://localhost:5173/?ride&quality=balanced) allows 2,000 active spray particles. [Safe](http://localhost:5173/?ride&quality=safe) allows 800 and [High](http://localhost:5173/?ride&quality=high) allows 4,000. WebGL2 uses Safe.
 
 ## Inspect the S76
 
@@ -104,6 +115,7 @@ Run these commands from a second terminal with the development server active. Th
 | Command | Purpose |
 | --- | --- |
 | `pnpm test` | Check the model, waves, waterline, force limits, steering, collisions, recovery, ten minutes of simulated driving, frame pacing and rendering budgets. |
+| `pnpm player:check` | Check the player menus, persistence, navigation, graphics recovery and ten restarts. Add `--preview` to run against the built game and test offline play. |
 | `pnpm audio:check` | Run the headless Chrome sound checks. Add `--record` to save the live game canvas and stereo mix to `test-results/bluewater-audio.webm`. |
 | `pnpm boat:check` | Rebuild in memory, compare the GLB byte-for-byte, inspect camera views, exercise the rig and measure all three LODs. |
 | `pnpm ride:check` | Drive with keyboard events, check braking, reverse, pause, input clearing, reset, crest and landing, then profile a 20-second live run. |

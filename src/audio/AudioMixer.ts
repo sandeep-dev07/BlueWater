@@ -4,7 +4,7 @@ import type { View } from '../gameplay/CameraRig'
 import type { WakeTrail } from '../ocean/WakeTrail'
 import { BoatConfig } from '../boat/BoatConfig'
 import { Soundscape, type Emitter } from './Soundscape'
-import { buildBank,effects,type Bank,type Effect } from './Effects'
+import { buildBank,effects,prepareSamples,type Bank,type Effect,type Samples } from './Effects'
 import { buses,channels,levels,limiterCurve,type Levels,type Bus } from './Mix'
 import processorURL from './processor.ts?worker&url'
 
@@ -29,8 +29,8 @@ class Graph {
   readonly stats={peak:0,maxPeak:0,rms:0,highWater:0,events:{} as Partial<Record<Effect,number>>}
   private last:Partial<Record<Effect,number>>={}
   private stream?:MediaStream
-  constructor(readonly ctx:AudioContext,readonly scene:Soundscape,bench:boolean) {
-    this.bank=buildBank(ctx)
+  constructor(readonly ctx:AudioContext,readonly scene:Soundscape,bench:boolean,samples:Samples|undefined) {
+    this.bank=buildBank(ctx,samples)
     // Buffer sources are one-shot by design. Reuse their panners, gain
     // controls and PCM across every collision, restart and mode change.
     for(let i=0;i<voiceLimit;i++) {
@@ -168,6 +168,7 @@ class Graph {
 export class AudioMixer {
   private ctx?:AudioContext
   private graph?:Graph
+  private samples:Samples|undefined
   private options:Options={levels:levels(),sounds:true,reducedSound:false}
   private readonly scene=new Soundscape()
   private playing=false
@@ -184,6 +185,7 @@ export class AudioMixer {
   private endTimer=0
   private view:View='chase'
   constructor(private readonly bench:boolean) {}
+  async preload() {this.samples=await prepareSamples()}
   get state() {return this.failed?'unavailable':this.ctx?.state??'locked'}
   get active() {
     if(!this.graph || !this.playing || !this.options.sounds) return false
@@ -218,7 +220,8 @@ export class AudioMixer {
       const url=import.meta.env.DEV?import.meta.env.BASE_URL+'src/audio/processor.ts':processorURL
       await ctx.audioWorklet.addModule(url)
       if(ctx.state==='closed') return
-      this.graph=new Graph(ctx,this.scene,this.bench)
+      this.graph=new Graph(ctx,this.scene,this.bench,this.samples)
+      this.samples=undefined
       this.builds++
       this.graph.sources.onprocessorerror=()=>this.error('Audio processor stopped')
       this.ignite()
@@ -288,6 +291,7 @@ export class AudioMixer {
   dispose() {
     clearTimeout(this.timer)
     clearTimeout(this.endTimer)
+    this.samples=undefined
     this.graph?.dispose()
     if(this.ctx?.state!=='closed') void this.ctx?.close()
   }

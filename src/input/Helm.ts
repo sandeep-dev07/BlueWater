@@ -2,6 +2,10 @@ import { idle, type Controls } from '../boat/BoatConfig'
 
 const held = ['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space']
 
+export function gameFocus() {
+  return document.hasFocus() && !!document.activeElement?.matches('canvas, #hud button, #touch button')
+}
+
 export class Helm {
   private keys=new Set<string>()
   readonly input:Controls={...idle}
@@ -23,7 +27,7 @@ export class Helm {
     this.input.brace=this.keys.has('Space')
   }
 
-  bind(pause:(value?:boolean)=>void,reset:()=>void,paused:()=>boolean) {
+  bind(pause:(value?:boolean)=>void,reset:()=>void,paused:()=>boolean,signal:AbortSignal) {
     const touch=document.getElementById('touch')
     if(touch && matchMedia('(pointer: coarse)').matches) {
       touch.hidden=false
@@ -43,25 +47,31 @@ export class Helm {
       })
     }
     window.addEventListener('keydown',e=>{
-      if(e.altKey || e.ctrlKey || e.metaKey) return
+      if(e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || !document.hasFocus()) return
+      if(paused()) {
+        // Native dialog cancellation handles Escape, including on range and select inputs.
+        if(e.code==='KeyR' && !e.repeat && document.activeElement?.closest('#mainMenu')) reset()
+        return
+      }
+      if(!gameFocus()) return
       if(e.code==='Escape'||e.code==='KeyR') {
         e.preventDefault()
         if(!e.repeat) {
           if(e.code==='Escape') pause()
           else reset()
         }
-      } else if(!paused() && held.includes(e.code)) {
+      } else if(held.includes(e.code)) {
         if(e.code==='Space' && e.target instanceof HTMLButtonElement) return
         e.preventDefault()
         if(!e.repeat) this.change(e.code,true)
       }
-    })
-    window.addEventListener('keyup',e=>this.change(e.code,false))
-    window.addEventListener('focus',()=>this.clear())
-    window.addEventListener('blur',()=>pause(true))
+    },{signal})
+    window.addEventListener('keyup',e=>this.change(e.code,false),{signal})
+    window.addEventListener('focus',()=>this.clear(),{signal})
+    window.addEventListener('blur',()=>{this.clear();pause(true)},{signal})
     document.addEventListener('visibilitychange',()=>{
       this.clear()
       if(document.hidden) pause(true)
-    })
+    },{signal})
   }
 }

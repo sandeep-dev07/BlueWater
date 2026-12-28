@@ -1,13 +1,31 @@
 import { BoatConfig } from '../boat/BoatConfig'
-import type { Helm } from '../input/Helm'
+import { gameFocus,type Helm } from '../input/Helm'
 import type { CameraRig,View } from './CameraRig'
 import { viewNames } from './CameraRig'
 import { duration, el, knots, metres, type Instruments } from './Instruments'
 import { modes, type Mode, type ModeManager } from './ModeManager'
-import { readRecords, persist, updateBest } from './Records'
+import { defaults, persist, updateBest, type Records } from './Records'
 import type { Outcome } from './Voyage'
 import type { AudioMixer } from '../audio/AudioMixer'
 import { buses,labels } from '../audio/Mix'
+
+import { profileName,preference,type Capabilities,type Preference } from './Profile'
+import { Tutorial } from './Tutorial'
+
+export function bindHelp() {
+  const manual=el('manual') as HTMLDialogElement
+  el('keys').replaceChildren(el('controlList').querySelector('dl')!.cloneNode(true))
+  el('help').onclick=()=>manual.showModal()
+  el('closeHelp').onclick=()=>manual.close()
+}
+
+export interface PlayerOptions {
+  records:Records
+  caps:Capabilities
+  choice:Preference
+  setQuality:(preference:Preference)=>void
+  signal:AbortSignal
+}
 
 const input=(id:string)=>el(id) as HTMLInputElement
 const lessons={
@@ -39,17 +57,56 @@ export class Menu {
   private readonly dialog=el('overlay') as HTMLDialogElement
   private readonly launch=el('launch') as HTMLDialogElement
   private readonly canvas=document.querySelector('canvas')!
-  private readonly records=readRecords(matchMedia('(prefers-reduced-motion: reduce)').matches)
+  private readonly records:Records
+  readonly tutorial:Tutorial
   private fullscreenExit=false
   private readonly s
   private readonly trip
   get paused() { return this.game.phase!=='Playing' && this.game.phase!=='Loading' }
 
   constructor(private readonly helm:Helm,private readonly game:ModeManager,private readonly rig:CameraRig,
-              private readonly hud:Instruments,private readonly cue:AudioMixer,private readonly reset:()=>void) {
+              private readonly hud:Instruments,private readonly cue:AudioMixer,private readonly reset:()=>void,config:PlayerOptions) {
     this.s=game.sim.state
     this.trip=game.trip
-    const pref=this.records
+    const {signal,caps}=config
+    const pref=this.records=config.records
+    bindHelp()
+    const sea=el('startSea') as HTMLSelectElement
+    sea.value=game.cruisingSea
+    sea.onchange=()=>{
+      const selected=sea.value
+      if(selected!=='calm' && selected!=='swell' && selected!=='big' && selected!=='storm') return
+      game.chooseSea(selected)
+      pref.sea=selected
+      persist(pref)
+    }
+    const profiles=['graphics','profile'].map(id=>el(id) as HTMLSelectElement)
+    const showProfile=(value:Preference)=>{
+      for(const select of profiles) select.value=caps.locked?'safe':value
+      const note=el('compatibility')
+      note.textContent=caps.reason
+      note.hidden=!caps.reason || (!caps.locked && value!=='auto')
+    }
+    for(const select of profiles) {
+      select.add(new Option('Auto · '+profileName[caps.automatic],'auto'))
+      for(const q of ['safe','balanced','high'] as const) select.add(new Option(profileName[q],q))
+      select.disabled=caps.locked
+      select.onchange=()=>{
+        const request=preference(select.value)
+        showProfile(request)
+        pref.quality=request
+        persist(pref)
+        config.setQuality(request)
+      }
+    }
+    showProfile(config.choice)
+    const stats=input('stats'),guide=input('tutorial')
+    stats.checked=pref.debug
+    guide.checked=pref.tutorial
+    this.tutorial=new Tutorial(game,()=>{
+      guide.checked=pref.tutorial=false
+      persist(pref)
+    })
     game.nextCourse=pref.nextCourse
     const reduced=input('reduced'), slider=input('sensitivity'), sounds=input('sounds')
     reduced.checked=pref.reduced
@@ -64,11 +121,13 @@ export class Menu {
       game.sky.reduceFlash=pref.reduceFlash=flashes.checked
       pref.sounds=sounds.checked
       pref.reducedSound=soft.checked
+      pref.tutorial=guide.checked
+      hud.debug=pref.debug=stats.checked
       cue.configure(pref)
       pref.speed=slider.valueAsNumber
       rig.sensitivity=pref.speed/100
       el('multiplier').textContent=rig.sensitivity.toFixed(2)+'×'
-      persist(pref)
+      if(!persist(pref)) el('prefStatus').textContent='Storage unavailable. Settings last for this tab.'
     }
     for(const bus of buses) {
       const label=document.createElement('label'),level=document.createElement('input'),value=document.createElement('output')
@@ -86,13 +145,33 @@ export class Menu {
       el('mix').append(label,level,value)
     }
     apply()
-    for(const option of [slider,sounds,soft,reduced,flashes]) option.oninput=apply
-    for(const id of ['gps','weather','sea']) el(id).addEventListener('click',()=>cue.ui())
+    for(const option of [slider,sounds,soft,reduced,flashes,guide,stats]) option.oninput=apply
+    el('restore').onclick=()=>{
+      const fresh=defaults(matchMedia('(prefers-reduced-motion: reduce)').matches)
+      Object.assign(pref,{...fresh,wave:pref.wave,trial:pref.trial,nextCourse:pref.nextCourse})
+      stats.checked=soft.checked=false
+      sounds.checked=guide.checked=true
+      reduced.checked=flashes.checked=pref.reduced
+      slider.value=String(pref.speed)
+      for(const b of buses) {
+        const control=input('mix-'+b)
+        control.value=String(pref.levels[b])
+        control.nextElementSibling!.textContent=control.value+'%'
+      }
+      sea.value=pref.sea
+      if(game.phase==='Menu') game.chooseSea(pref.sea)
+      else this.restoreSea=true
+      showProfile('auto')
+      config.setQuality('auto')
+      el('prefStatus').textContent='Defaults restored. Best scores kept.'
+      apply()
+    }
+    for(const id of ['gps','weather','sea']) el(id).addEventListener('click',()=>cue.ui(),{signal})
     this.launch.oncancel=e=>e.preventDefault()
     const choices=Array.from(this.launch.querySelectorAll<HTMLButtonElement>('[data-mode]'))
     choices.forEach((button,i)=>{
       const mode=button.dataset.mode as Mode
-      button.onclick=()=>this.start(mode)
+      button.onclick=()=>{if(document.body.dataset.state==='ready') this.start(mode)}
       button.onfocus=button.onmouseenter=()=>{el('lesson').textContent=lessons[mode]}
       button.onmouseleave=()=>{
         const active=choices.find(b=>b===document.activeElement)
@@ -107,16 +186,20 @@ export class Menu {
     el('trace').onclick=()=>download(game)
     const view=el('view') as HTMLSelectElement
     view.onchange=()=>this.setView(view.value as View)
-    input('stats').onchange=()=>{hud.debug=input('stats').checked}
     this.dialog.oncancel=e=>{e.preventDefault();this.toggle()}
-    el('settings').onclick=()=>{
+    el('options').onclick=el('settings').onclick=()=>{
+      const starting=game.phase==='Menu'
+      el('cameraOption').hidden=starting
+      if(starting) this.dialog.showModal()
       el('mainMenu').hidden=true
       el('preferences').hidden=false
       el('title').textContent='Settings'
       view.value=rig.view
-      view.focus()
+      this.dialog.scrollTop=0
+      const focus=starting?slider:view
+      focus.focus()
     }
-    el('back').onclick=()=>this.home()
+    el('back').onclick=()=>this.back()
     el('pause').onclick=()=>this.pause(true)
     el('resume').onclick=()=>this.pause(false)
     el('reset').onclick=()=>this.start(this.trip.mode)
@@ -125,25 +208,29 @@ export class Menu {
       this.setView()
       this.canvas.focus()
     }
-    el('fullscreen').onclick=()=>void this.fullscreen()
+    el('expand').onclick=el('fullscreen').onclick=()=>void this.fullscreen()
     document.addEventListener('fullscreenchange',()=>{
       el('fullscreen').textContent=document.fullscreenElement?'Exit fullscreen':'Enter fullscreen'
+      el('expand').title=el('fullscreen').textContent!
+      el('expand').setAttribute('aria-label',el('expand').title)
       if(!document.fullscreenElement && !this.fullscreenExit && !this.paused) this.pause(true)
       this.fullscreenExit=false
-    })
-    helm.bind(value=>value===undefined?this.toggle():this.pause(value),()=>{if(game.phase!=='Menu') this.start(this.trip.mode)},()=>this.paused)
-    rig.bind(this.canvas,()=>this.paused)
+    },{signal})
+    helm.bind(value=>value===undefined?this.toggle():this.pause(value),()=>{if(game.phase!=='Menu') this.start(this.trip.mode)},()=>this.paused,signal)
+    rig.bind(this.canvas,()=>this.paused,signal)
     // Direct Free Ride links skip the menu's activation gesture.
     const activate=(e:Event)=>{
       if(e.isTrusted && !this.paused && cue.state!=='running') cue.unlock()
     }
-    document.addEventListener('visibilitychange',()=>{if(document.hidden) cue.quiet()})
-    window.addEventListener('pointerdown',activate)
+    document.addEventListener('visibilitychange',()=>{if(document.hidden) cue.quiet()},{signal})
     // The mode button closes its dialog before this trusted click bubbles.
     // A direct URL has no such click, even after a same-origin navigation.
-    window.addEventListener('click',activate)
+    window.addEventListener('click',activate,{signal})
     window.addEventListener('keydown',e=>{
-      if(e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
+      if(e.altKey || e.ctrlKey || e.metaKey || e.repeat || !document.hasFocus()) return
+      if(!this.paused && !gameFocus()) return
+      if((el('manual') as HTMLDialogElement).open) return
+      if(e.target instanceof HTMLSelectElement) return
       if(e.code==='KeyF') void this.fullscreen()
       if(e.code==='KeyM' && (game.phase==='Playing'||game.phase==='Paused')) {
         sounds.checked=!sounds.checked
@@ -152,7 +239,8 @@ export class Menu {
         hud.message(sounds.checked?'Sound on':'Muted  ·  M to unmute',this.s.seconds)
       }
       if(this.paused) return
-      activate(e)
+      if(cue.state!=='locked') activate(e)
+      if(e.code==='KeyG') this.tutorial.skip()
       if(e.code==='KeyC') this.setView()
       if(e.code==='KeyT' && this.trip.mode==='free') el('weather').click()
       if(e.code==='KeyN' && this.trip.mode==='free') el('gps').click()
@@ -162,14 +250,23 @@ export class Menu {
       }
       if(e.code==='KeyP') {
         hud.debug=!hud.debug
-        input('stats').checked=hud.debug
+        stats.checked=pref.debug=hud.debug
+        persist(pref)
         if(hud.debug) document.body.classList.remove('clean')
       }
-    })
+    },{signal})
+  }
+
+  private restoreSea=false
+  private back() {
+    if(this.game.phase==='Menu') {
+      this.dialog.close()
+      el('options').focus()
+    } else this.home()
   }
 
   private toggle() {
-    if(this.game.phase==='Paused' && !el('preferences').hidden) this.home()
+    if(!el('preferences').hidden && this.dialog.open) this.back()
     else if(this.game.phase==='Results') this.select()
     else this.pause(!this.paused)
   }
@@ -200,11 +297,18 @@ export class Menu {
 
   select() {
     this.clear()
+    this.tutorial.reset()
     this.cue.quiet()
     this.dialog.close()
     this.game.menu()
+    if(this.restoreSea) {
+      this.game.chooseSea(this.records.sea)
+      this.restoreSea=false
+    }
     this.reset()
     const saves=this.records
+    const selector=el('startSea') as HTMLSelectElement
+    selector.value=this.game.cruisingSea
     el('waveBest').textContent='2 min survival'+(saves.wave?'  ·  Best '+saves.wave.toLocaleString()+' pts':'')
     el('trialBest').textContent='8 gates  ·  '+(saves.trial?'Best '+split(saves.trial):'60 seconds')
     el('lesson').textContent=lessons.wave
@@ -218,6 +322,7 @@ export class Menu {
     this.launch.close()
     this.dialog.close()
     this.game.start(mode)
+    this.tutorial.reset()
     if(mode==='trial') {
       this.records.nextCourse=this.game.nextCourse
       persist(this.records)
@@ -226,8 +331,6 @@ export class Menu {
     document.title='BLUEWATER · '+modes[mode]
     this.canvas.focus({preventScroll:true})
     this.cue.start()
-    if(mode!=='free') this.hud.message(mode==='wave'?'Hold W  ·  Follow the shoulder  ·  Shift to boost':
-      'Hold W  ·  Aim between the orange buoys',1)
   }
 
   pause(next:boolean) {
@@ -312,6 +415,10 @@ export class Menu {
       this.fullscreenExit=false
       const text='Fullscreen unavailable. Try the browser fullscreen key.'
       el('fullStatus').textContent=text
+      if(this.launch.open) {
+        el('compatibility').hidden=false
+        el('compatibility').textContent=text
+      }
       this.hud.message(text,this.s.seconds)
     }
   }

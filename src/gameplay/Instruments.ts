@@ -44,7 +44,6 @@ export class Instruments {
   private refresh=-1
   private sampled=-1
   private hintUntil=0
-  private moved=false
   private destination=0
   private readonly coasts=region.islands.map(a=>{
     const p=document.createElementNS('http://www.w3.org/2000/svg','path')
@@ -72,7 +71,6 @@ export class Instruments {
   reset() {
     this.frames.reset()
     this.sampled=this.refresh=-1
-    this.moved=false
     this.destination=0
     this.hintUntil=0
   }
@@ -131,9 +129,7 @@ export class Instruments {
       this.sampled=s.seconds
       set('wave','≈ '+waveHeight(frame,s).toFixed(1)+' m')
     }
-    this.moved ||= Math.abs(s.throttle)>.05
     el('notice').hidden=s.seconds>=this.hintUntil
-    el('tips').hidden=!el('notice').hidden || (this.moved && s.seconds>2) || s.seconds>9
     el('debug').hidden=!this.debug
     this.chart(s)
     return true

@@ -2,6 +2,7 @@ import { Vector3, type Object3D, type PerspectiveCamera } from 'three/webgpu'
 import { limit, saturate } from '../boat/BoatConfig'
 import { period, width, type BreakerFrame } from '../ocean/BreakingWave'
 import { region } from '../world/WorldSeed'
+import { gameFocus } from '../input/Helm'
 
 export const views=['chase','close','helm','drone'] as const
 export type View=typeof views[number]
@@ -66,7 +67,7 @@ export class CameraRig {
   private dragId=-1
   private keys=new Set<string>()
 
-  constructor(private readonly socket:Object3D) {}
+  constructor(public socket:Object3D) {}
 
   select(view:View) {
     this.clear()
@@ -88,7 +89,7 @@ export class CameraRig {
     this.range=clamp(this.range*Math.exp(zoom*.001*this.sensitivity),12,34)
   }
 
-  bind(canvas:HTMLCanvasElement,paused:()=>boolean) {
+  bind(canvas:HTMLCanvasElement,paused:()=>boolean,signal:AbortSignal) {
     const active=()=>this.view==='drone' && !paused()
     let x=0,y=0
     canvas.addEventListener('pointerdown',e=>{
@@ -97,28 +98,28 @@ export class CameraRig {
       canvas.setPointerCapture(e.pointerId)
       x=e.clientX
       y=e.clientY
-    })
+    },{signal})
     canvas.addEventListener('pointermove',e=>{
       if(!active() || this.dragId!==e.pointerId) return
       this.orbit(e.clientX-x,e.clientY-y)
       x=e.clientX
       y=e.clientY
-    })
-    canvas.addEventListener('lostpointercapture',()=>{this.dragId=-1})
+    },{signal})
+    canvas.addEventListener('lostpointercapture',()=>{this.dragId=-1},{signal})
     canvas.addEventListener('wheel',e=>{
       if(!active() || e.ctrlKey) return
       e.preventDefault()
       this.orbit(0,0,limit(e.deltaY*(e.deltaMode===1?16:1),250))
-    },{passive:false})
+    },{passive:false,signal})
     window.addEventListener('keydown',e=>{
-      if(active() && !e.ctrlKey && !e.metaKey && !e.altKey &&
+      if(active() && gameFocus() && !e.ctrlKey && !e.metaKey && !e.altKey &&
           ['KeyI','KeyJ','KeyK','KeyL','Equal','Minus'].includes(e.code)) {
         e.preventDefault()
         if(!e.repeat) this.keys.add(e.code)
       }
-    })
-    window.addEventListener('keyup',e=>this.keys.delete(e.code))
-    window.addEventListener('blur',()=>this.clear())
+    },{signal})
+    window.addEventListener('keyup',e=>this.keys.delete(e.code),{signal})
+    window.addEventListener('blur',()=>this.clear(),{signal})
   }
 
   follow(camera:PerspectiveCamera,hull:Object3D,frame:BreakerFrame,t:number,speed:number,dt:number) {

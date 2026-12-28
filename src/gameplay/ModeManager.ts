@@ -66,6 +66,16 @@ export class ModeManager {
     this.fairSea=sea
     this.setWeather(this.freeSky==='storm'?'daylight':this.freeSky)
   }
+  get cruisingSea() {return this.freeSea}
+  chooseSea(sea:Sea) {
+    if(this.phase!=='Menu') return
+    if(sea==='storm') {
+      this.freeSea=this.freeSky='storm'
+      return
+    }
+    this.freeSea=this.fairSea=sea
+    if(this.freeSky==='storm') this.freeSky='daylight'
+  }
   private move(next:Phase) {
     if(!transitions[this.phase].includes(next)) throw Error(this.phase+' → '+next)
     this.phase=next

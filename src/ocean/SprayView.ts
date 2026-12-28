@@ -13,7 +13,7 @@ export class SprayView {
   private readonly geometry=new InstancedBufferGeometry()
   private readonly center:InstancedBufferAttribute
   private readonly sprite:InstancedBufferAttribute
-  private readonly mesh:Mesh
+  private readonly mesh:Mesh<InstancedBufferGeometry,SpriteNodeMaterial>
   private warm=true
   visible=0
 
@@ -56,7 +56,12 @@ export class SprayView {
     scene.add(this.mesh)
   }
 
-  draw(camera:PerspectiveCamera,t:number,reduceMotion=false) {
+  dispose() {
+    this.mesh.removeFromParent()
+    this.mesh.material.dispose()
+    this.geometry.dispose()
+  }
+  draw(camera:PerspectiveCamera,t:number,reduceMotion=false,compiling=false) {
     camera.updateMatrixWorld()
     const v=camera.matrixWorldInverse.elements
     const projection=camera.projectionMatrix.elements
@@ -105,7 +110,7 @@ export class SprayView {
     this.visible=count
     this.geometry.instanceCount=this.warm?Math.max(1,count):count
     this.mesh.visible=this.warm || count>0
-    this.warm=false
+    if(!compiling) this.warm=false
     if(count) this.center.needsUpdate=this.sprite.needsUpdate=true
   }
 }

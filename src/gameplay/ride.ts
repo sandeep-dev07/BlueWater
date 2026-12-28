@@ -1,17 +1,12 @@
 import { ACESFilmicToneMapping, Fog, GPUTimer, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu'
-import { Spray } from '../ocean/Spray'
-import { SprayView } from '../ocean/SprayView'
-import { WakeTrail } from '../ocean/WakeTrail'
 import { FixedStep } from '../core/FixedStep'
 import { Helm } from '../input/Helm'
 import { WaveField } from '../ocean/WaveField'
 import { BreakerFrame } from '../ocean/BreakingWave'
-import { makeOcean } from '../ocean/Ocean'
-import { RenderBudget } from '../environment/RenderBudget'
-import { Rain } from '../environment/Rain'
 import { daylight } from '../boat/lighting'
 import { loadS76, partName } from '../boat/S76'
 import { Simulation, initPhysics } from '../boat/Simulation'
+import { idle } from '../boat/BoatConfig'
 import { skies, skyNames } from '../environment/Atmosphere'
 import { inspect } from '../render/diagnostic'
 import { CameraRig } from './CameraRig'
@@ -19,19 +14,24 @@ import { ModeManager } from './ModeManager'
 import { AudioMixer } from '../audio/AudioMixer'
 import { Marker } from './Marker'
 import { Instruments, el } from './Instruments'
-import { Menu, download } from './Menu'
-import { IslandView, depthAtlas, loadAtlas } from '../world/IslandView'
+import { bindHelp, Menu, download } from './Menu'
+import { depthAtlas, loadAtlas } from '../world/IslandView'
 import { region } from '../world/WorldSeed'
+import { capabilities, preference, type Preference } from './Profile'
+import { disposeMeshes, surface } from './Graphics'
+import { readRecords, persist } from './Records'
 import markup from './ride.html?raw'
 import './ride.css'
 
 document.body.innerHTML=markup
+document.documentElement.classList.remove('starting')
 document.title='BLUEWATER · S76'
 const canvas=document.querySelector('canvas')!
 const query=new URLSearchParams(location.search)
 const benchmark=query.has('bench')
 const options=['calm','swell','big'] as const
-const field=new WaveField(options.find(o=>o===query.get('sea'))??'big')
+const records=readRecords(matchMedia('(prefers-reduced-motion: reduce)').matches)
+const field=new WaveField(options.find(o=>o===query.get('sea'))??records.sea)
 const frame=new BreakerFrame(field)
 const helm=new Helm()
 const clock=new FixedStep()
@@ -41,83 +41,149 @@ let game:ModeManager|undefined
 const cue=new AudioMixer(benchmark)
 document.body.dataset.phase='Boot'
 
-function fail(reason:string) {
+const lifetime=new AbortController()
+const {signal}=lifetime
+const releases:(()=>void)[]=[]
+let nextFrame=0
+function own(release:()=>void) {
+  if(stopped) release()
+  else releases.push(release)
+}
+function destroy() {
   if(stopped) return
   stopped=true
-  game?.lost()
-  cue.quiet()
+  lifetime.abort()
+  cancelAnimationFrame(nextFrame)
   helm.clear()
-  for(const dialog of document.querySelectorAll('dialog')) dialog.close()
+  cue.dispose()
+  for(const release of releases.reverse()) {
+    try {release()} catch(e) {console.warn('Graphics cleanup',e)}
+  }
+  releases.length=0
+  document.body.dataset.disposed='true'
+}
+function fail(reason:string) {
+  if(stopped) return
+  game?.lost()
+  const replay=game?.sim.state.tick?game:undefined
+  destroy()
+  document.body.innerHTML=markup
   document.body.dataset.state='failed'
   document.body.dataset.phase='Recovery'
   const message=el('message')
-  message.hidden=false
+  el('brand').after(message)
   const title=document.createElement('h2')
-  title.textContent='Ride interrupted'
+  title.textContent=replay?'Ride interrupted':'Unable to start'
   const detail=document.createElement('p')
-  detail.textContent=reason+' The ride has stopped. Reconnect to start a new run.'
+  detail.textContent=reason
   const retry=document.createElement('button')
-  retry.textContent='Restart BLUEWATER'
-  retry.onclick=()=>location.reload()
+  retry.textContent='Retry in Safe graphics'
+  retry.onclick=()=>location.replace(location.pathname+'?ride&menu&quality=safe')
   message.replaceChildren(title,detail,retry)
-  if(game && game.sim.state.tick) {
+  if(replay) {
     const save=document.createElement('button')
     save.textContent='Save input replay'
-    save.onclick=()=>{ if(game) download(game) }
+    save.onclick=()=>download(replay)
     message.append(save)
   }
+  bindHelp()
+  const launch=el('launch') as HTMLDialogElement
+  launch.oncancel=e=>e.preventDefault()
+  launch.showModal()
   retry.focus()
 }
+window.addEventListener('pagehide',e=>{if(!e.persisted) destroy()},{signal})
 canvas.addEventListener('webglcontextlost',event=>{
   event.preventDefault()
-  fail('The graphics context was lost.')
-})
+  fail('The graphics context was lost. Retry to reconnect the browser to the GPU.')
+},{signal})
+
+const bar=el('loadBar') as HTMLProgressElement
+function completed(label:string) {
+  if(stopped) return
+  bar.value++
+  el('loadText').textContent=label
+}
+const unavailable='This browser could not start WebGPU or WebGL2. Enable graphics acceleration in Chrome or Edge, restart the browser and try again.'
 
 async function boot() {
   const renderer=new WebGPURenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
   renderer.toneMapping=ACESFilmicToneMapping
-  renderer.onDeviceLost=({api})=>fail(api+' device lost.')
-  renderer.onError=()=>fail('Graphics error.')
-  const [,boat,atlas]=await Promise.all([renderer.init(),loadS76(),loadAtlas(),initPhysics()])
+  let initialized=false
+  renderer.onDeviceLost=({api})=>fail(api+' device lost. Retry to reconnect to the GPU.')
+  renderer.onError=()=>fail(initialized?'The graphics driver stopped rendering.':unavailable)
+  const graphics=renderer.init().then(()=>{
+    initialized=true
+    own(()=>{void renderer.dispose().catch(()=>{})})
+    completed('Graphics ready')
+  }).catch(()=>{throw Error(unavailable)})
+  const [,boat,atlas]=await Promise.all([
+    graphics,
+    loadS76().then(model=>{
+      own(()=>disposeMeshes(model.root))
+      completed('Powerboat loaded')
+      return model
+    }),
+    loadAtlas().then(texture=>{
+      own(()=>texture.dispose())
+      completed('Island textures loaded')
+      return texture
+    }),
+    initPhysics().then(()=>completed('Boat physics ready')),
+    cue.preload().then(()=>completed('Sound effects ready')),
+  ])
   if(stopped) return
-  const adapter=inspect(renderer,()=>fail('WebGPU device lost.'))
+  const adapter=inspect(renderer,()=>fail('WebGPU device lost. Retry to reconnect to the GPU.'))
   document.body.dataset.adapter=JSON.stringify(adapter)
-  const quality=adapter.api==='WebGL2'||query.get('quality')==='safe'?'safe':query.get('quality')==='high'?'high':'balanced'
-  const level=quality==='safe'?1:0
-  const budget=new RenderBudget(quality)
+  const caps=capabilities(adapter)
+  const choice=query.has('quality')?preference(query.get('quality')):records.quality
+  el('loadText').textContent='Building ocean and coast'
+  await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))
+  if(stopped) return
+  // Let Rapier compile its first step without advancing the player's world,
+  // consuming a countdown tick or leaving contact history on the real hull.
+  const probe=new Simulation(new BreakerFrame(new WaveField('calm')))
+  try { probe.step(idle) } finally { probe.dispose() }
   const sim=new Simulation(frame)
+  own(()=>sim.dispose())
   const {state:s,previous:a}=sim
   const scene=new Scene()
   const camera=new PerspectiveCamera(55,1,.045,3000)
-  const socket=boat.root.getObjectByName(partName('HelmCamera',level))
-  if(!socket) throw Error('S76 helm socket unavailable')
-  const rig=new CameraRig(socket)
+  const socket=(level:number)=>{
+    const object=boat.root.getObjectByName(partName('HelmCamera',level))
+    if(!object) throw Error('S76 helm socket unavailable')
+    return object
+  }
+  const rig=new CameraRig(socket(0))
   const manager=game=new ModeManager(sim,skies.find(v=>v===query.get('weather')))
   const {trip,sky}=manager
   const marker=new Marker(scene,frame,trip)
   const hud=new Instruments(trip,frame,rig)
-  renderer.shadowMap.enabled=quality!=='safe'
   const lights=daylight(scene)
-  const wake=new WakeTrail(quality)
-  const spray=new Spray(quality)
   const depth=depthAtlas()
-  const ocean=makeOcean(scene,frame,quality,boat.root,wake,depth,sky)
-  const land=new IslandView(scene,frame,quality,atlas,ocean.skyColor)
-  const rain=new Rain(scene,quality)
-  window.addEventListener('pagehide',e=>{
-    if(e.persisted) return
-    stopped=true
-    cue.dispose()
+  own(()=>{
     manager.coast.chunks.dispose()
     manager.buoys.clear()
-    sim.dispose()
-    land.dispose()
-    rain.dispose()
+    marker.dispose()
+    scene.remove(boat.root)
+    lights.key.dispose()
+    scene.environment?.dispose()
     depth.dispose()
-  },{once:true})
-  land.update(s.position.x,s.position.z,0)
-  while(land.pending.size) land.update(s.position.x,s.position.z,0)
-  const particles=new SprayView(scene,spray,ocean.details,sky)
+    disposeMeshes(scene)
+  })
+  const create=(q:Preference)=>surface(scene,frame,boat.root,sky,depth,atlas,caps.resolve(q))
+  let layer=create(choice)
+  own(()=>layer.dispose())
+  let {quality,budget,wake,spray,ocean,land,rain,particles,level}=layer
+  function prepareScene() {
+    renderer.shadowMap.enabled=quality!=='safe'
+    rig.socket=socket(level)
+    boat.show(level,0)
+    land.update(s.position.x,s.position.z,s.seconds)
+    while(land.pending.size) land.update(s.position.x,s.position.z,s.seconds)
+  }
+  prepareScene()
+  completed('Preparing the first frame')
   const timer=benchmark&&query.has('effects')?new GPUTimer(renderer):null
   let timerPending=false,draw=0,gpuTotal=0,gpuSamples=0,gpuPeak=0
   function recordGpu(sample:{delta:number}|null) {
@@ -128,7 +194,6 @@ async function boot() {
       gpuPeak=Math.max(gpuPeak,sample.delta)
     }
   }
-  boat.show(level,0)
   scene.add(boat.root)
   const resize=()=>{
     if(stopped || !innerWidth || !innerHeight) return
@@ -138,8 +203,24 @@ async function boot() {
     camera.updateProjectionMatrix()
   }
   resize()
-  window.addEventListener('resize',resize)
-  document.addEventListener('fullscreenchange',resize)
+  window.addEventListener('resize',resize,{signal})
+  document.addEventListener('fullscreenchange',resize,{signal})
+  let pending:Preference|undefined
+  const setQuality=(value:Preference)=>{
+    pending=value
+    document.body.dataset.rebuilding='true'
+  }
+  function applyQuality(value:Preference) {
+    if(quality!==caps.resolve(value)) {
+      layer.dispose()
+      layer=create(value)
+      ;({quality,budget,wake,spray,ocean,land,rain,particles,level}=layer)
+      prepareScene()
+      resize()
+      hud.frames.reset()
+    }
+    delete document.body.dataset.rebuilding
+  }
   let last=0,cpu=0,count=0
   const weather=el('weather')
   function weatherLabel() {
@@ -159,17 +240,21 @@ async function boot() {
     gpuPeak=0
     last=0
   }
-  const menu=new Menu(helm,manager,rig,hud,cue,reset)
+  const menu=new Menu(helm,manager,rig,hud,cue,reset,{records,caps,choice,setQuality,signal})
   weather.onclick=()=>{
     if(trip.mode!=='free' || menu.paused) return
     manager.setWeather(skies[(skies.indexOf(sky.preset)+1)%skies.length]!)
+    records.sea=manager.cruisingSea
+    persist(records)
     weatherLabel()
     hud.draw(s,performance.now(),true)
     canvas.focus()
   }
   el('sea').onclick=()=>{
     if(trip.mode!=='free' || menu.paused) return
-    manager.setSea(field.sea==='storm'?'calm':options[(options.indexOf(field.sea)+1)%options.length]!)
+    records.sea=field.sea==='storm'?'calm':options[(options.indexOf(field.sea)+1)%options.length]!
+    manager.setSea(records.sea)
+    persist(records)
     weatherLabel()
     hud.draw(s,performance.now(),true)
     canvas.focus()
@@ -178,6 +263,7 @@ async function boot() {
   menu.select()
   if(query.has('ride') && !query.has('menu')) {
     menu.start('free')
+    if(caps.reason && (caps.locked||choice==='auto')) hud.message(caps.reason,0)
     if(query.has('paused') || document.hidden) menu.pause(true)
   }
   const tick=()=>{
@@ -195,10 +281,18 @@ async function boot() {
     catch(error) { console.error(error);fail('The frame could not be rendered.') }
   }
   let titleView=false
+  let cold=true
+  let firstFrame=true,rideFrames=0
   const stalls:number[][]=[]
   function drawFrame(now:number) {
     const t0=benchmark?performance.now():0
+    if(pending!==undefined) {
+      applyQuality(pending)
+      pending=undefined
+      menu.skipDelta=true
+    }
     const loading=manager.phase==='Loading'
+    if(loading) manager.coast.chunks.update(s.position.x,s.position.z)
     const dt=menu.paused||menu.skipDelta||!last||loading?0:Math.max(0,(now-last)/1000)
     last=now
     menu.skipDelta=false
@@ -252,11 +346,26 @@ async function boot() {
     land.update(focus.x,focus.z,time)
     const t3=benchmark?performance.now():0
     wake.paint(time,boat.root.position.x,boat.root.position.z)
-    particles.draw(camera,time,rig.reduced)
+    particles.draw(camera,time,rig.reduced,cold)
     if(manager.phase==='Playing') cue.update(manager,wake,camera,rig.view)
     rain.draw(sky,time,budget.rain)
     marker.update(trip,time,camera.position)
     ocean.update(camera,time,mix(a.gain,s.gain,u),mix(a.breaking,s.breaking,u))
+    if(cold) {
+      cold=false
+      // Compile the actual initial camera and light setup while the loader
+      // is visible. Keep this cost out of both the race and the frame meter.
+      void renderer.compileAsync(scene,camera,null,event=>{
+        if(stopped || !event.total) return
+        bar.value=Math.max(bar.value,bar.max-1+.9*event.loaded/event.total)
+        el('loadText').textContent='Preparing the ocean · '+event.loaded+' / '+event.total
+      }).then(()=>{
+        if(stopped) return
+        last=0
+        nextFrame=requestAnimationFrame(render)
+      }).catch(()=>fail('The graphics driver could not prepare the ocean. Try the Safe profile.'))
+      return
+    }
     const measure=timer && !timerPending && draw++%15===0
     if(measure) timer.begin()
     const t4=benchmark?performance.now():0
@@ -267,10 +376,38 @@ async function boot() {
       void timer.end().then(recordGpu,()=>fail('GPU timing unavailable.'))
     }
     if(stopped) return
+    // Warm the presentation buffers in the chase view with the clock stopped.
+    // Fence only the preview and the first ride, never the gameplay loop.
+    if(firstFrame || (rideFrames<3 && loading)) {
+      if(loading) {
+        document.body.dataset.phase='Loading'
+        hud.draw(s,now,true)
+        bar.max=4
+        bar.value=++rideFrames
+        el('message').hidden=false
+        el('loadText').textContent='Preparing the first ride'
+      }
+      firstFrame=false
+      if('device' in renderer.backend) {
+        const device=renderer.backend.device as GPUDevice
+        void device.queue.onSubmittedWorkDone().then(()=>{
+          if(stopped) return
+          last=0
+          nextFrame=requestAnimationFrame(render)
+        }).catch(()=>fail('The GPU stopped while preparing the first frame.'))
+        return
+      }
+      if(loading) {
+        rideFrames=3
+        bar.value=3
+      }
+    }
     document.body.dataset.phase=manager.phase
     document.body.dataset.paused=String(menu.paused)
     menu.lights()
-    if(hud.draw(s,now) && hud.debug) {
+    const refreshed=hud.draw(s,now)
+    menu.tutorial.draw(records.tutorial)
+    if(refreshed && hud.debug) {
       const {memory,render}=renderer.info
       const metrics=hud.frames
       el('debug').textContent=[
@@ -311,11 +448,19 @@ async function boot() {
       gpuTotal,gpuSamples,gpuPeak,memory:renderer.info.memory.total,geometries:renderer.info.memory.geometries,
       textures:renderer.info.memory.textures,programs:renderer.info.memory.programs,
     })
-    if(loading) manager.ready()
-    el('message').hidden=true
+    if(loading) {
+      manager.ready()
+      last=0
+    }
+    if(!el('message').hidden) {
+      bar.value=bar.max
+      el('loadText').textContent='Ready'
+      el('message').hidden=true
+    }
     document.body.dataset.state='ready'
-    requestAnimationFrame(render)
+    nextFrame=requestAnimationFrame(render)
   }
-  requestAnimationFrame(render)
+  nextFrame=requestAnimationFrame(render)
 }
-void boot().catch(()=>fail('Unable to initialize graphics or load the S76.'))
+void boot().catch(error=>fail(error instanceof Error && error.message===unavailable?unavailable:
+  'A local game asset or the renderer failed to load. Check that the BLUEWATER server is running.'))

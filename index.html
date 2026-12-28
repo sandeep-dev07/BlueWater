@@ -4,10 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>BLUEWATER · Ocean study</title>
+  <title>BLUEWATER</title>
+  <style>
+    #startup {display:none}
+    .starting body {margin:0;background:#032635}
+    .starting body > :not(#startup) {display:none}
+    .starting #startup {display:grid;place-content:center;gap:16px;min-height:100dvh;text-align:center;
+      color:#fff;background:linear-gradient(160deg,#105263,#032635 60%);font:16px "Segoe UI",sans-serif}
+    #startup strong {font:bold italic 36px "Arial Black",sans-serif;color:#86f7e2}
+    #startup progress {width:100%;accent-color:#86f7e2}
+  </style>
+  <script>if (!location.search || new URLSearchParams(location.search).has('ride')) document.documentElement.classList.add('starting')</script>
   <script type="module" src="/src/entry.ts"></script>
 </head>
 <body>
+  <div id="startup" role="status"><strong>BLUEWATER</strong><span>Loading game files</span><progress aria-label="Loading game files"></progress></div>
   <canvas aria-label="Live ocean surface"></canvas>
   <header>
     <svg viewBox="0 0 40 28" width="39" fill="currentColor" aria-hidden="true">
