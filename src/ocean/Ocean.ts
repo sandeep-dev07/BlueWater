@@ -52,13 +52,14 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
   const mid = texture(details, cross.mul(vec2(.12, .24)).sub(vec2(.05, .16).mul(time)).add(low.rg.mul(.022)))
   const fine = texture(details, surface.mul(vec2(.42, .71)).sub(wind.mul(time.mul(.24))).add(mid.rg.mul(.035)))
   let slopes: Node<'vec2'> = low.rg.sub(.5).mul(.4).add(mid.rg.sub(.5).mul(.32))
+  const distant = smoothstep(22, 115, range)
   if (!reduced) {
     // Short wind waves ride across the long swells. Warp the phase to break
     // up regular bands and roll off detail before it aliases at distance.
     const capillary = sin(dot(surface, vec2(4.7, 13.8)).sub(time.mul(11.9)).add(low.b.mul(9)).add(mid.b.mul(3)))
     const rolling = sin(dot(surface, vec2(-1.8, 5.2)).sub(time.mul(7.4)).add(low.b.mul(5)))
     const small = capillary.mul(.052).add(rolling.mul(.064)).mul(smoothstep(16, 85, range).oneMinus())
-    slopes = slopes.add(fine.rg.sub(.5).mul(.26)).add(wind.mul(small))
+    slopes = slopes.add(fine.rg.sub(.5).mul(.24).mul(distant.oneMinus())).add(wind.mul(small))
   }
   const chop = slopes.mul(gain.mul(.62).add(.45).add(storm.mul(.22))).mul(smoothstep(75, 300, range).oneMinus())
   const normal = normalize(major.add(vec3(chop.x, 0, chop.y)))
@@ -69,24 +70,31 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
   const fresnel = dot(view, normal).clamp().oneMinus().pow(5).mul(.92).add(.025)
   // Broaden the glitter path in elevation at dusk while keeping its
   // azimuth locked to the same direction as the boat shadow.
-  const width=roughness.mul(-810).add(1100).mul(dusk.mul(-.48).add(1))
+  // Transfer unresolved ripple energy into a wider, dimmer specular lobe.
+  const resolution=distant.mul(-.63).add(1)
+  const width=roughness.mul(-810).add(1100).mul(dusk.mul(-.48).add(1)).mul(resolution)
   const streak=dot(R.xz,light.xz).add(R.y.mul(light.y))
     .add(R.y.sub(light.y).pow2().mul(.40)).clamp().pow(116)
-  const sunGlint = specAngle.pow(width).mul(dusk.mul(4).add(6.3))
+  const sunGlint = specAngle.pow(width).mul(resolution).mul(dusk.mul(4).add(6.3))
     .add(specAngle.pow(55).mul(.44)).add(streak.mul(dusk).mul(1.68))
   const h = positionWorld.y
   const backlight = dot(view.negate(), light).clamp().pow(3)
   // Grazing rays traverse more water. The lip thins at the fold and
   // transmits a strongly tinted highlight against the sun.
-  const thickness = mix(mask.w.mul(-.36).add(4.98).max(.68), .54, lip)
+  const facets = low.b.sub(.5).mul(.86).add(mid.b.sub(.5).mul(.55))
+  const thickness = mix(mask.w.mul(-.39).add(4.84).max(.91), .69, lip).mul(facets.add(1))
   const path = thickness.div(abs(dot(normal, view)).mul(.67).add(.5))
   const depth = mix(h.negate().mul(.82).add(4.7).max(.18), path, wall)
   const transmission = exp(depth.negate().mul(.79))
   const facing = dot(major, light).mul(.5).add(.5)
   const ridges = low.b.mul(.7).add(mid.b.mul(.6)).add(chop.y.mul(2)).max(.04)
-  const scatter = transmission.mul(backlight.mul(.94).add(.58)).mul(ridges.add(.26))
-  const body = mix(color(0x011124), color(0x005875), facing.mul(.76))
-    .add(vec3(.004, .65, .46).mul(scatter))
+  // Self-shadow the inside of the folded sheet. The sun penetrates the
+  // thinning shoulder before the light reaches the curling edge.
+  const shade = wall.mul(lip.oneMinus()).mul(facing.oneMinus()).mul(.62).oneMinus()
+  const scatter = transmission.mul(backlight.mul(.94).add(.54)).mul(ridges.add(.32))
+  const body = mix(color(0x011124), color(0x005875), facing.mul(.76)).mul(shade)
+    .add(vec3(.004, .61, .43).mul(scatter))
+    .add(vec3(.002,.077,.042).mul(wall).mul(ridges).mul(shade))
     .add(vec3(.003, .027, .04).mul(ridges.mul(ridges)))
   const water = mix(body.mul(air.waterLight), reflected, fresnel.mul(dusk.mul(.25).add(.68)).mul(wall.mul(-.7).add(1)))
     .add(sunColor.mul(sunGlint).mul(fresnel.add(.18)).mul(wall.mul(-.8).add(1)))
@@ -104,10 +112,13 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
   const flecks = texture(details, streaks.mul(vec2(2.3, 1.2)).add(lace.mul(.085)))
   const aeration = reduced ? foamHeight : foamHeight.add(lace.sub(.5).mul(4.2)).add(flecks.b.sub(.5).mul(4))
   const froth = foamNoise.b.mul(.45).add(lace.mul(.35)).add(mid.b.mul(.2)).sub(.5)
-  const turbulent = smoothstep(.42, 1.21, wash.mul(.77).add(lip.mul(1.04)).add(froth.mul(4.1)))
-    .mul(wash.add(lip).mul(2).clamp())
-  const foam = smoothstep(2.99, 5.18, aeration.add(storm.mul(.98))).pow(1.48).mul(smoothstep(1.2, 3.55, h.add(storm.mul(.63))))
-    .mul(wall.mul(-.93).add(1)).max(turbulent).mul(bubbles.mul(.65).add(.55))
+  const churn = froth.mul(3.7).add(flecks.b.sub(.5).mul(1.67))
+  const turbulent = smoothstep(.34, 1.34, wash.mul(.68).add(lip.mul(.89)).add(churn))
+    .mul(wash.add(lip).mul(1.56).clamp())
+  // Even a high swell has unbroken patches between aerated filaments.
+  const patches = smoothstep(.12,.76,foamNoise.b.add(churn.mul(.41)))
+  const foam = smoothstep(2.86, 5.62, aeration.add(storm.mul(.82))).pow(1.35).mul(smoothstep(1.2, 3.55, h.add(storm.mul(.63))))
+    .mul(wall.mul(-.93).add(1)).mul(patches.mul(.74).add(.24)).max(turbulent).mul(bubbles.mul(.62).add(.52))
   const litFoam = mix(color(0x85c6ca), color(0xfffcf1), facing).mul(air.foamLight)
   const fogRange=range.mul(storm.mul(1.78).add(dusk.mul(.17)).add(1))
   const fog = exp(fogRange.mul(storm.mul(-.00079).sub(.00052))).oneMinus().max(smoothstep(510, 1370, fogRange))
@@ -142,8 +153,12 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
     const coords=warped.sub(uniform(wake.origin)).div(wakeSpan)
     const trail=texture(wake.map,coords).level(float(0))
     const edge=abs(coords.sub(.5))
+    // One map texel can intersect three branches of the folded surface.
+    // Keep the stern track on the wetted branch. A steep or inverted lip
+    // carries its own advected foam, never a stretched copy of the wake.
     const visible=smoothstep(.405,.49,edge.x.max(edge.y)).oneMinus()
-      .mul(smoothstep(.25,.77,lip).oneMinus())
+      .mul(smoothstep(.08,.52,lip).oneMinus())
+      .mul(smoothstep(.07,.5,major.y))
     const thrust=trail.g.mul(visible), front=trail.r.mul(visible)
     const gas=thrust.mul(.84).max(front.mul(.77))
     const swirl=eddy.b.sub(.5).mul(1.23).add(strand.b.sub(.5).mul(1.52))

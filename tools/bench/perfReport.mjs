@@ -3,7 +3,8 @@ import {existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
 
 const root='test-results/perf/'
-const dir='docs/phase-12/'
+const review=process.argv.includes('--review')
+const dir=review?'docs/phase-13/':'docs/phase-12/'
 const profiles=['safe','balanced','high']
 const results=[]
 const soaks=[]
@@ -20,8 +21,15 @@ async function load(run,name) {
   assert.equal(s.adapter.acceleration,'Hardware')
   assert.equal(s.adapter.api,run.startsWith('fallback')?'WebGL2':'WebGPU')
   assert.match(s.model,/RTX 3050 A Laptop GPU/)
-  assert.equal(s.ac,'Online')
-  assert.equal(s.acEnd,'Online')
+  if(review) {
+    // Retain interrupted and battery observations with both readings. Never
+    // combine them with AC windows or silently discard their slow frames.
+    for(const supply of [s.ac,s.acEnd]) assert.ok(['Online','Offline'].includes(supply))
+    if(s.ac!=='Online' || s.acEnd!=='Online') console.log(run,name,'power',s.ac,'to',s.acEnd)
+  } else {
+    assert.equal(s.ac,'Online')
+    assert.equal(s.acEnd,'Online')
+  }
   assert.equal(rows.length,s.soak?10:7)
   assert.deepEqual(s.viewport,{width:1920,height:1080})
   for(const [i,r] of rows.entries()) {
@@ -50,6 +58,8 @@ async function load(run,name) {
       smiSamples:r.nvidia.samples,adapterMiB:r.nvidia.avgMiB,peakAdapterMiB:r.nvidia.maxMiB,
       gpuUtilPercent:r.nvidia.util,maxUtilPercent:r.nvidia.maxUtil,
       maxTempC:r.nvidia.maxC,meanWatts:r.nvidia.watts,meanClockMHz:r.nvidia.clockMHz,
+      ...(review?{recenters:r.snaps,recenterCpuP95ms:r.recenterCPU?.p95,afterRecenterP95ms:r.afterRecenter?.p95,
+        afterRecenterMaxMs:r.afterRecenter?.max}:{}),
     })
   }
   const group=results.slice(-rows.length)
@@ -77,8 +87,21 @@ async function load(run,name) {
     'seconds',sum(group,'seconds')].map(round).join(' '))
 }
 await mkdir(dir,{recursive:true})
-for(const pass of ['before','after']) for(const profile of profiles) await load(pass,profile)
-if(!process.argv.includes('--short')) {
+if(review) {
+  if(existsSync(root+'first-review/balanced.json')) await load('first-review','balanced')
+  for(const profile of profiles) await load('review',profile)
+  for(const pass of ['repeat','powered']) {
+    for(const profile of ['balanced','high']) {
+      if(existsSync(root+pass+'/'+profile+'.json')) await load(pass,profile)
+    }
+  }
+  await load('fallback-review','webgl-safe')
+  if(existsSync(root+'fallback-repeat/webgl-safe.json')) await load('fallback-repeat','webgl-safe')
+  await load('review','soak-balanced')
+} else {
+  for(const pass of ['before','after']) for(const profile of profiles) await load(pass,profile)
+}
+if(!review && !process.argv.includes('--short')) {
   // Include the initial WebGL2 measurement if the pre-warmup capture exists.
   if(existsSync(root+'fallback/webgl-safe.json')) await load('fallback','webgl-safe')
   await load('fallback-warmup','webgl-safe')

@@ -49,8 +49,8 @@ it('only advances while playing and locks the recovery state on device loss',()=
   expect(m.trace()).toEqual(frozen)
 })
 
-it('keeps the countdown, split tick and race deadline identical at 30, 60 and 144 Hz',()=>{
-  const runs=[30,60,144].map(fps=>{
+it('keeps the countdown, split tick and race deadline identical at 30, 60, 120 and 144 Hz',()=>{
+  const runs=[30,60,120,144].map(fps=>{
     const m=game('trial',false),clock=new FixedStep()
     const step=()=>m.step(gas)
     for(let f=0;f<fps*3;f++) clock.advance(1/fps,step)
@@ -70,8 +70,7 @@ it('keeps the countdown, split tick and race deadline identical at 30, 60 and 14
     expect(clock.dropped).toBe(0)
     return m.trace()
   })
-  expect(runs[0]).toEqual(runs[1])
-  expect(runs[2]).toEqual(runs[1])
+  for(const trace of runs) expect(trace).toEqual(runs[1])
 },30000)
 
 it('cycles three distinct curved courses, holds them on pause and reproduces every finish',()=>{

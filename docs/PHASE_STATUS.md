@@ -1,3 +1,11 @@
+# Phase 13 — Breaking-wave review
+
+[Review and A–H captures](phase-13/README.md) · [30-second gameplay and audio](phase-13/ride.mp4) · [Measurements](phase-13/metrics.csv) · [Ten-minute soak](phase-13/soak.json)
+
+Revised light transmission through the wall, distant glitter, foam, spray, wake projection and camera motion. The boat dynamics and controls are unchanged. The production build, 101 tests, all three Time Trial routes, challenge survival and loss, player settings, audio and hardware WebGL2 checks passed.
+
+**Recommended profile remains Balanced.** On AC the RTX 3050 A ran the ten-minute WebGPU ride at 135.9 FPS mean, 48.4 FPS 1% low and 9.8 ms p95 in headless Chrome. Tracked resources stabilized. Four frame intervals exceeded 100 ms, including a 298.4 ms outlier. None immediately followed an ocean recenter. The cause remains open. This is a measured result with occasional hitches.
+
 # Phase 12 — Laptop performance
 
 [Before and after](phase-12/REPORT.md) · [86 measured windows](phase-12/metrics.csv) · [Ten-minute runs](phase-12/soak.json) · [Benchmark runner](../tools/bench/perf.mjs)

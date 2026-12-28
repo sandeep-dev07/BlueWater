@@ -1,0 +1,25 @@
+[
+  {
+    "profile": "balanced",
+    "frames": 81616,
+    "medianFPS": 142.8571,
+    "meanFPS": 135.9329,
+    "low1pctFPS": 48.3667,
+    "p95ms": 9.8,
+    "p99ms": 14.2,
+    "worstMs": 298.4,
+    "wallSeconds": 600.4139,
+    "droppedTicks": 49,
+    "over50ms": 9,
+    "over100ms": 4,
+    "changeFromMinute6": {
+      "endTrackedBytes": -1074725,
+      "geometries": -3,
+      "textures": 0,
+      "programs": -4,
+      "uniformBuffers": -5,
+      "colliders": 0,
+      "audioGraphs": 0
+    }
+  }
+]

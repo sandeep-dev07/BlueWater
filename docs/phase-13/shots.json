@@ -1,0 +1,331 @@
+{
+  "gpu": {
+    "api": "WebGPU",
+    "name": "nvidia lovelace",
+    "acceleration": "Hardware",
+    "webgpu": "Active"
+  },
+  "waveSeed": 45326,
+  "worldSeed": 387702,
+  "runs": [
+    {
+      "key": "calm",
+      "sea": "calm",
+      "view": "close",
+      "shots": [
+        [
+          "A-calm",
+          5
+        ]
+      ]
+    },
+    {
+      "key": "wall",
+      "view": "chase",
+      "right": [
+        0.5,
+        5.5
+      ],
+      "shots": [
+        [
+          "B-wall",
+          8.3
+        ]
+      ]
+    },
+    {
+      "key": "carve",
+      "view": "drone",
+      "yaw": 0.38,
+      "tilt": 0.41,
+      "range": 21,
+      "right": [
+        1.4,
+        3.6
+      ],
+      "turn": [
+        5.7,
+        7.3
+      ],
+      "shots": [
+        [
+          "C-carve",
+          7.3
+        ]
+      ]
+    },
+    {
+      "key": "leap",
+      "view": "drone",
+      "yaw": 1.56,
+      "tilt": 0.2,
+      "range": 13,
+      "shots": [
+        [
+          "D-flight",
+          7.7
+        ]
+      ]
+    },
+    {
+      "key": "strike",
+      "view": "chase",
+      "shots": [
+        [
+          "E-impact",
+          6.1
+        ]
+      ]
+    },
+    {
+      "key": "wide",
+      "view": "drone",
+      "yaw": 0.17,
+      "tilt": 0.36,
+      "range": 34,
+      "shots": [
+        [
+          "F-wide",
+          7
+        ]
+      ]
+    },
+    {
+      "key": "helm",
+      "view": "helm",
+      "shots": [
+        [
+          "G-helm",
+          6.5
+        ]
+      ]
+    },
+    {
+      "key": "dusk",
+      "sky": "sunset",
+      "sea": "calm",
+      "right": [
+        2,
+        3
+      ],
+      "view": "chase",
+      "shots": [
+        [
+          "H-sunset",
+          6
+        ]
+      ]
+    },
+    {
+      "key": "gale",
+      "sky": "storm",
+      "view": "chase",
+      "shots": [
+        [
+          "H-storm",
+          6.4
+        ]
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "name": "A-calm",
+      "tick": 600,
+      "xyz": [
+        -14.887683868408203,
+        0.3308506906032562,
+        32.822242736816406
+      ],
+      "view": "close",
+      "sea": "calm",
+      "speed": 17.204367043659857,
+      "air": false,
+      "landings": 0,
+      "clearance": 2.3618981739571963,
+      "heading": 0.4726027874866193,
+      "steering": 0,
+      "wake": 140,
+      "resolution": [
+        1728,
+        972
+      ]
+    },
+    {
+      "name": "B-wall",
+      "tick": 996,
+      "xyz": [
+        24.642698287963867,
+        0.9209610223770142,
+        33.05292510986328
+      ],
+      "view": "chase",
+      "sea": "big",
+      "speed": 7.466487536957831,
+      "air": false,
+      "landings": 4,
+      "clearance": 4.117299022575834,
+      "heading": -0.9598896101307212,
+      "steering": 0,
+      "wake": 83,
+      "resolution": [
+        1728,
+        972
+      ]
+    },
+    {
+      "name": "C-carve",
+      "tick": 876,
+      "xyz": [
+        4.518846035003662,
+        1.080039620399475,
+        30.185100555419922
+      ],
+      "view": "drone",
+      "sea": "big",
+      "speed": 8.366330449125309,
+      "air": false,
+      "landings": 2,
+      "clearance": 9.189884119263168,
+      "heading": -0.8793686804376273,
+      "steering": 1,
+      "wake": 111,
+      "resolution": [
+        1728,
+        972
+      ]
+    },
+    {
+      "name": "D-flight",
+      "tick": 924,
+      "xyz": [
+        -28.757375717163086,
+        7.624804973602295,
+        40.48166275024414
+      ],
+      "view": "drone",
+      "sea": "big",
+      "speed": 4.01425436361108,
+      "air": true,
+      "landings": 2,
+      "clearance": 2.931809337488554,
+      "heading": 0.6169307209765166,
+      "steering": 0,
+      "wake": 98,
+      "resolution": [
+        1728,
+        972
+      ]
+    },
+    {
+      "name": "E-impact",
+      "tick": 732,
+      "xyz": [
+        -20.7216854095459,
+        0.563421368598938,
+        49.275150299072266
+      ],
+      "view": "chase",
+      "sea": "big",
+      "speed": 8.753340831413173,
+      "air": false,
+      "landings": 2,
+      "clearance": 6.995914326325359,
+      "heading": 0.6576261947870022,
+      "steering": 0,
+      "wake": 97,
+      "resolution": [
+        1728,
+        972
+      ]
+    },
+    {
+      "name": "F-wide",
+      "tick": 840,
+      "xyz": [
+        -26.538673400878906,
+        2.5085995197296143,
+        43.23997497558594
+      ],
+      "view": "drone",
+      "sea": "big",
+      "speed": 7.089964233683597,
+      "air": false,
+      "landings": 2,
+      "clearance": 16.516528560883444,
+      "heading": 0.5958000546755595,
+      "steering": 0,
+      "wake": 102,
+      "resolution": [
+        1728,
+        972
+      ]
+    },
+    {
+      "name": "G-helm",
+      "tick": 780,
+      "xyz": [
+        -23.637306213378906,
+        1.3974741697311401,
+        46.76457977294922
+      ],
+      "view": "helm",
+      "sea": "big",
+      "speed": 9.780035511299179,
+      "air": false,
+      "landings": 2,
+      "clearance": 1.581344141478716,
+      "heading": 0.6165822859847718,
+      "steering": 0,
+      "wake": 99,
+      "resolution": [
+        1728,
+        972
+      ]
+    },
+    {
+      "name": "H-sunset",
+      "tick": 720,
+      "xyz": [
+        -3.1472716331481934,
+        0.9469504952430725,
+        12.576898574829102
+      ],
+      "view": "chase",
+      "sea": "calm",
+      "speed": 17.94938364882264,
+      "air": false,
+      "landings": 0,
+      "clearance": 4.382617730364278,
+      "heading": 0.031913894199192695,
+      "steering": 0,
+      "wake": 165,
+      "resolution": [
+        1728,
+        972
+      ]
+    },
+    {
+      "name": "H-storm",
+      "tick": 768,
+      "xyz": [
+        -21.49076271057129,
+        1.7366877794265747,
+        55.9343376159668
+      ],
+      "view": "chase",
+      "sea": "storm",
+      "speed": 8.319108000010994,
+      "air": true,
+      "landings": 1,
+      "clearance": 12.464622506995404,
+      "heading": 0.749169505279308,
+      "steering": 0,
+      "wake": 89,
+      "resolution": [
+        1728,
+        972
+      ]
+    }
+  ]
+}

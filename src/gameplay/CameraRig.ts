@@ -161,7 +161,7 @@ export class CameraRig {
       pos.y+=extra
       this.clearance=pos.y-surface
       const pitch=Math.asin(limit(front.y,1))
-      desiredPitch=-.193+limit(pitch*(calm?.32:.66),.52)-Math.min(.42,Math.atan(extra/5))
+      desiredPitch=-.105+limit(pitch*(calm?.32:.66),.52)-Math.min(.42,Math.atan(extra/5))
       const sideY=2*(q.x*q.y+q.w*q.z)
       bank=calm?0:limit(sideY*.21,.073)
     } else {
@@ -176,18 +176,36 @@ export class CameraRig {
       // segment for the moving wall or a trailing wave masking the stern.
       const aim=p.y+(low?.67:drone?.28:.9)
       let rise=center+height
-      for(let i=3;i<=7;i++) {
+      // A lip can cross the arm while both the eye and hull are clear.
+      // Trace the moving sightline one spring response ahead near a fold.
+      const along=p.x*frame.fx+p.z*frame.fz-frame.travel(t)
+      const nearFold=frame.field.breaking>.35 && Math.abs(along-period*Math.round(along/period))<distance+36 &&
+        Math.abs(p.x*frame.fz-p.z*frame.fx)<width+distance+8
+      const dx=-Math.sin(this.course)*speed*.21,dz=-Math.cos(this.course)*speed*.21
+      for(let i=nearFold?2:3;i<=7;i++) {
         const u=i/8
         const x=p.x+sn*distance*u,z=p.z+cs*distance*u
         const h=Math.max(frame.support(x,100,z,t).height,region.ground(x,z))
         rise=Math.max(rise,aim+(h+.38-aim)/u)
+        if(nearFold) {
+          const ahead=frame.support(x+dx,100,z+dz,t+.21).height
+          rise=Math.max(rise,aim+(ahead-.48-aim)/u)
+        }
       }
       const surface=this.floor(frame,pos.x,pos.z,t)
       const minY=Math.max(surface+.74,p.y+(low?1.35:2.05),p.y-3.15*front.y+1.15)
       const ceiling=p.y+(drone?36:low?8:11)
       const ahead=this.approach(frame,pos,t,speed,surface)
       const goal=Math.max(minY,ahead+.81,Math.min(ceiling,rise))
-      this.lift.to(goal,goal>this.lift.value?13:calm?7:10,dt,cut)
+      // The sightline can jump between branches of an overhang. Limit
+      // discretionary crane motion, never the hard clearance at the eye.
+      const prior=this.lift.value
+      const rate=calm?13:21
+      this.lift.to(goal,goal>prior?13:calm?7:10,dt,cut)
+      if(!cut) {
+        this.lift.value=prior+limit(this.lift.value-prior,rate*dt)
+        this.lift.rate=limit(this.lift.rate,rate)
+      }
       pos.y=this.lift.floor(minY)
       if(drone) {
         // Keep the orbit arm below the soffit as it enters the arch.

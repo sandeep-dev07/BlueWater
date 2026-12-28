@@ -40,7 +40,7 @@ export class SprayView {
     const wisp=texture(details,uv().mul(vec2(.42,.18)).add(look.y))
     const speck=texture(details,uv().mul(.83).add(wisp.rg.mul(.12)))
     const broken=wisp.b.add(speck.b.mul(.73)).add(speck.a.mul(.56))
-    const vapor=smoothstep(1.07,1.52,broken).mul(r2.oneMinus().clamp().pow(1.3))
+    const vapor=smoothstep(.89,1.47,broken).mul(r2.oneMinus().clamp().pow(1.42))
     const bead=smoothstep(.12,1,r2).oneMinus()
     const rim=smoothstep(.32,.73,r2).mul(smoothstep(.73,1,r2).oneMinus())
     const gleam=smoothstep(.5,.95,p.y.abs().add(p.x.mul(.28)))

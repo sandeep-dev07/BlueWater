@@ -10,6 +10,8 @@
   let initialDrops,loadedDrops=0,peakSpray,peakImpact,landings,launches,measured=false
   const data=()=>new Float64Array(20000)
   const interval=data(),cpu=data(),physics=data(),gpu=data(),draws=data(),triangles=data(),scales=data()
+  const recenterCPU=data(),afterRecenter=data()
+  let lastCount,wasSnap,snaps,following
   const continuous=soak?new Float64Array(200000):null
   let total=0
   const summary=(a,n)=>{
@@ -21,6 +23,9 @@
   }
   const rows=[]
   function clear() {
+    lastCount=undefined
+    wasSnap=false
+    snaps=following=0
     frames=gpus=changes=peak=texture=geometry=peakSpray=peakImpact=0
     first=0
     scaleMin=scaleMax=previousScale=budget.scale
@@ -55,6 +60,7 @@
       over33:delays.filter(x=>x>33.34).length,over50:delays.filter(x=>x>50).length,
       over100:delays.filter(x=>x>100).length,dropped:clock.dropped-initialDrops,warmupDrops:initialDrops-loadedDrops,
       cpu:summary(cpu,frames),physics:summary(physics,frames),gpu:summary(gpu,gpus),gpuSamples:gpus,timestamps,
+      snaps,recenterCPU:summary(recenterCPU,snaps),afterRecenter:summary(afterRecenter,following),
       draws:summary(draws,frames).mean,triangles:summary(triangles,frames).mean,
       peak,texture,geometry,memory:m.total,geometries:m.geometries,textures:m.textures,
       programs:m.programs,buffers:m.uniformBuffers,colliders:game.sim.world.colliders.len(),
@@ -123,7 +129,7 @@
       return true
     },
     gpu(ms) { if(measured && gpus<gpu.length) gpu[gpus++]=ms },
-    frame(dt,elapsed,sim,visible) {
+    frame(dt,elapsed,sim,visible,recenters) {
       const s=game.sim.state
       if(!soak && s.tick<240) return
       if(!measured) {
@@ -152,6 +158,12 @@
         if(total>=continuous.length) throw Error('Continuous sample capacity exceeded')
         continuous[total++]=dt*1000
       }
+      // The interval ending now predates this frame's camera and clipmap.
+      // Measure current CPU and the next presentation interval separately.
+      if(wasSnap) afterRecenter[following++]=dt*1000
+      wasSnap=lastCount!==undefined && recenters>lastCount
+      if(wasSnap) recenterCPU[snaps++]=elapsed
+      lastCount=recenters
       cpu[frames]=elapsed
       physics[frames]=sim
       draws[frames]=r.drawCalls

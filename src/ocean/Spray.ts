@@ -64,8 +64,8 @@ export class Spray {
     p.vx=vx; p.vy=vy; p.vz=vz
     p.born=time
     p.life=(p.mist?.51+r*.54:.23+r*.38)*(crest?1.32:1)
-    p.radius=(p.mist?.085+r*.155:.007+.021*r*r)*size
-    p.alpha=(p.mist?(crest?.19:.085):.67)*(.7+.5*this.random())
+    p.radius=(p.mist?.125+r*(crest?.265:.19):.007+.021*r*r)*size
+    p.alpha=(p.mist?(crest?.26:.13):.67)*(.7+.5*this.random())
     p.rotation=this.random()*6.28
     if(crest) this.crestDrops++
   }
@@ -164,7 +164,7 @@ export class Spray {
         const rise=Math.max(0,Math.min(7,h.rise))*Math.min(1,impact*2+strike*.52)
         this.emit(t,x,y,z,s.velocity.x*carry+axis.x*lateral,
           lift+rise+Math.max(-1,s.velocity.y*.23),s.velocity.z*carry+axis.z*lateral,
-          .72+run*.45+impact*1.64, .24+impact*.2)
+          .72+run*.45+impact*1.64, .3+impact*.22)
         if(aft && !s.braking && s.throttle>.25 && this.random()<.68) {
           const across=sign*(probe.x*sign+this.random()*.32)
           this.emit(t,h.x-axis.x*across-axis.z*.53,y,h.z-axis.z*across+axis.x*.53,

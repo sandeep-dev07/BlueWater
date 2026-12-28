@@ -14,7 +14,7 @@ export interface Meter {
         renderer:WebGPURenderer,timestamps:boolean):void
   load():void
   step(input:Controls):boolean
-  frame(dt:number,cpu:number,physics:number,visible:number):void
+  frame(dt:number,cpu:number,physics:number,visible:number,recenters:number):void
   gpu(ms:number):void
 }
 declare global {

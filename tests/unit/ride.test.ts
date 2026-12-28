@@ -213,7 +213,7 @@ describe('drive, collisions and timing',()=>{
     expect(steps).toBe(c.catchUp+1)
     expect(clock.alpha).toBeCloseTo(.5)
   })
-  it('matches a repeated input trace exactly at 30, 60 and 144 render frames per second',()=>{
+  it('matches paired 60 Hz dispatch, 120 Hz single ticks and uneven frame schedules exactly',()=>{
     function run(fps:number) {
       const boat=sim('big'), clock=new FixedStep(), s=boat.state
       const trace:number[]=[]
@@ -229,7 +229,7 @@ describe('drive, collisions and timing',()=>{
       return trace
     }
     const reference=run(60)
-    for(const fps of [60,30,144]) expect(run(fps)).toEqual(reference)
+    for(const fps of [60,120,30,144]) expect(run(fps)).toEqual(reference)
   },20000)
   it('stays finite for ten simulated minutes of varied input at 120 Hz',()=>{
     const boat=sim('big'), s=boat.state

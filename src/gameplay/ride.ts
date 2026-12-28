@@ -491,7 +491,8 @@ async function boot() {
       el('message').hidden=true
     }
     document.body.dataset.state='ready'
-    if(meter && dt>0 && manager.phase==='Playing') meter.frame(dt,performance.now()-t0,cpu-oldCPU,particles.visible)
+    if(meter && dt>0 && manager.phase==='Playing')
+      meter.frame(dt,performance.now()-t0,cpu-oldCPU,particles.visible,ocean.clipmap.recenters)
     nextFrame=requestAnimationFrame(render)
   }
   nextFrame=requestAnimationFrame(render)

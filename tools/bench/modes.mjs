@@ -1,6 +1,7 @@
 import { mkdir, readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import { withBrowser, oceanURL } from './browser.mjs'
+import { withBrowser, oceanURL as devURL } from './browser.mjs'
+const oceanURL=process.argv.includes('--preview')?'http://localhost:4173/':devURL
 
 const draft=process.argv.includes('--draft'),fallback=process.argv.includes('--fallback')
 const dir=draft||fallback?'test-results/modes':'docs/phase-07'
@@ -212,7 +213,7 @@ await withBrowser('chrome',async page=>{
     if(await page.locator('#trace').isVisible()) await trace('failure')
     throw error
   }
-})
+},process.argv.includes('--preview'))
 
 async function live(page) {
   // No frame clock override. Hold a powered turn on the real moving sea.
