@@ -8,6 +8,7 @@ import grainURL from '../../assets/environment/grain.webp'
 import type { BreakerFrame } from '../ocean/BreakingWave'
 import type { Quality } from '../ocean/OceanClipmap'
 import { archBridge, buoy, lighthouse, palm, rock, terrain } from './Geometry'
+import { buoyPose } from './Buoy'
 import { ChunkManager, distance } from './ChunkManager'
 import { random, region, samples, type Island } from './WorldSeed'
 
@@ -165,9 +166,7 @@ export class IslandView {
         const pose=this.pose
         pose.scale.setScalar(1)
         for(const [i,p] of a.channel.entries()) {
-          const water=this.frame.support(p.x,100,p.z,time)
-          pose.position.set(p.x-a.x,water.height,p.z-a.z)
-          pose.rotation.set(water.normal.z*.57,0,-water.normal.x*.57)
+          buoyPose(pose,p,a,this.frame,time)
           pose.updateMatrix()
           route.setMatrixAt(i,pose.matrix)
         }

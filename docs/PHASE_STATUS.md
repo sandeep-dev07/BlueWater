@@ -4,6 +4,8 @@
 
 ## Exploration
 
+In Free Ride, Emerald Cay’s six yellow buoys move with the water and block the hull. A glancing strike can turn the bow away. The impact sound scales with the collision impulse and waits for 65 cm of separation before playing again. **Event sounds** controls playback. The timed modes keep their original gate and challenge rules.
+
 Press **M** or click the destination above the compass in Free Ride. The arrow turns relative to the boat, the range is horizontal and the bearing is absolute. The north-up chart zooms from a 920 m radius offshore to 210 m near shore. The gold diamond marks the selected point even when it lies beyond the chart. The boat remains under manual control. Press **R** to recover at the original offshore spawn.
 
 | Destination | Approach | Views |

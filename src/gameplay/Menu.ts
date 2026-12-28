@@ -5,7 +5,8 @@ import { viewNames } from './CameraRig'
 import { duration, el, knots, metres, type Instruments } from './Instruments'
 import { modes, type Mode, type ModeManager } from './ModeManager'
 import { readRecords, persist, updateBest } from './Records'
-import type { GateCue, Outcome } from './Voyage'
+import type { Outcome } from './Voyage'
+import type { EventSounds } from './EventSounds'
 
 const input=(id:string)=>el(id) as HTMLInputElement
 const lessons={
@@ -44,7 +45,7 @@ export class Menu {
   get paused() { return this.game.phase!=='Playing' && this.game.phase!=='Loading' }
 
   constructor(private readonly helm:Helm,private readonly game:ModeManager,private readonly rig:CameraRig,
-              private readonly hud:Instruments,private readonly cue:GateCue,private readonly reset:()=>void) {
+              private readonly hud:Instruments,private readonly cue:EventSounds,private readonly reset:()=>void) {
     this.s=game.sim.state
     this.trip=game.trip
     const pref=this.records
@@ -108,10 +109,16 @@ export class Menu {
     })
     helm.bind(value=>value===undefined?this.toggle():this.pause(value),()=>{if(game.phase!=='Menu') this.start(this.trip.mode)},()=>this.paused)
     rig.bind(this.canvas,()=>this.paused)
+    // Direct Free Ride links skip the menu's activation gesture.
+    const activate=()=>{
+      if(!this.paused && cue.state!=='running') cue.unlock(sounds.checked)
+    }
+    window.addEventListener('pointerdown',activate)
     window.addEventListener('keydown',e=>{
       if(e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
       if(e.code==='KeyF') void this.fullscreen()
       if(this.paused) return
+      activate()
       if(e.code==='KeyC') this.setView()
       if(e.code==='KeyM' && this.trip.mode==='free') el('gps').click()
       if(e.code==='KeyH') {
@@ -183,7 +190,7 @@ export class Menu {
     this.reset()
     document.title='BLUEWATER · '+modes[mode]
     this.canvas.focus({preventScroll:true})
-    this.cue.unlock(mode!=='free' && input('sounds').checked)
+    if(navigator.userActivation?.hasBeenActive) this.cue.unlock(input('sounds').checked)
     if(mode!=='free') this.hud.message(mode==='wave'?'Hold W  ·  Follow the shoulder  ·  Shift to boost':
       'Hold W  ·  Aim between the orange buoys',1)
   }
@@ -199,7 +206,7 @@ export class Menu {
     } else {
       this.dialog.close()
       this.canvas.focus({preventScroll:true})
-      this.cue.unlock(this.trip.mode!=='free' && input('sounds').checked)
+      this.cue.unlock(input('sounds').checked)
     }
   }
 

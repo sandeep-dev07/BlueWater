@@ -24,7 +24,7 @@ pnpm dev
 Start in [Calm](http://localhost:5173/?ride&sea=calm) for a clear view of the coastline. Press **M** or click the name above the compass to cycle destinations. Follow the gold arrow relative to the bow. The numeric range points to a specific landmark, and the chart zooms in automatically.
 
 - **Cape Sol** has a striped lighthouse high above the cliffs. Slow down before reaching the beach.
-- **Emerald Cay** has a palm-lined lagoon. Follow the six yellow buoys into sheltered water.
+- **Emerald Cay** has a palm-lined lagoon. Steer around the six yellow buoys in Free Ride. They stop or deflect the hull on contact. Turn on **Event sounds** to hear the impact.
 - **The Narrows** has a natural rock arch. Approach from the east or west and stay near the middle of the opening.
 
 There is open water beyond the 5 × 5 km chart. If the S76 runs aground, press **R** to return to deep water. [Island views and performance checks](docs/PHASE_STATUS.md)

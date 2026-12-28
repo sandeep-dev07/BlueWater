@@ -1,4 +1,5 @@
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three/webgpu'
+import { buoySections } from './Buoy'
 import { extent, noise, random, samples, smooth, spacing, type Island } from './WorldSeed'
 
 type V=[number,number,number]
@@ -211,9 +212,6 @@ export function rock(simple=false) {
 
 export function buoy() {
   const b=new Builder()
-  b.ring(0,-.65,0,.86,.77,1.12,0x184043)
-  b.ring(0,.47,0,.74,.42,1.35,0xffad21)
-  b.ring(0,1.82,0,.42,.35,.35,0xfff7df)
-  b.ring(0,2.17,0,.35,.02,.86,0xff9724)
+  for(const [y,r,top,h,paint] of buoySections) b.ring(0,y,0,r,top,h,paint)
   return b.done()
 }

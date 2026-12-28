@@ -15,7 +15,7 @@ import { sun } from '../ocean/textures'
 import { inspect } from '../render/diagnostic'
 import { CameraRig } from './CameraRig'
 import { ModeManager } from './ModeManager'
-import { GateCue } from './Voyage'
+import { EventSounds } from './EventSounds'
 import { Marker } from './Marker'
 import { Instruments, el } from './Instruments'
 import { Menu, download } from './Menu'
@@ -37,7 +37,7 @@ const clock=new FixedStep()
 const mix=(a:number,b:number,u:number)=>a+u*(b-a)
 let stopped=false
 let game:ModeManager|undefined
-const cue=new GateCue()
+const cue=new EventSounds()
 document.body.dataset.phase='Boot'
 
 function fail(reason:string) {
@@ -105,6 +105,7 @@ async function boot() {
     stopped=true
     cue.quiet()
     manager.coast.chunks.dispose()
+    manager.buoys.clear()
     sim.dispose()
     land.dispose()
     depth.dispose()
@@ -162,6 +163,7 @@ async function boot() {
     const before=s.tick
     if(manager.step(helm.input)) cue.play()
     if(before===s.tick) return
+    if(manager.buoys.impact) cue.hit(manager.buoys.impact)
     const stern=Math.max(sim.touches[8]!.depth,sim.touches[9]!.depth)
     wake.step(s,stern/.1)
     spray.step(sim)
@@ -263,7 +265,7 @@ async function boot() {
       view:rig.view,eye:camera.position.toArray(),angles:camera.rotation.toArray(),fov:camera.fov,clearance:rig.clearance,
       socket:rig.eye.toArray(),reduced:rig.reduced,sensitivity:rig.sensitivity,trip:trip.distance,best:trip.best,
       mode:trip.mode,phase:manager.phase,outcome:trip.outcome,countdown:manager.countdown,energy:trip.energy,passed:trip.passed,
-      gate:trip.gates[trip.passed],omega:s.omega.y,
+      gate:trip.gates[trip.passed],omega:s.omega.y,buoyHits:manager.buoys.hits,
       score:trip.score,challenge:trip.challenge,finished:trip.finished,cue:cue.active,audio:cue.state,
       tick:s.tick,pos:s.position.toArray(),rotation:s.rotation.toArray(),velocity:s.velocity.toArray(),
       seconds:time,knots:s.speed*1.94384,throttle:s.throttle,steer:s.rudder,trim:s.trim,

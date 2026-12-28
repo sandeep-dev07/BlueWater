@@ -3,6 +3,7 @@ import type { Simulation } from '../boat/Simulation'
 import { seed, type Sea } from '../ocean/WaveField'
 import { Voyage, courseCount, isCourse, trialSeed } from './Voyage'
 import { Coast } from '../world/Coast'
+import { BuoyContacts } from '../world/BuoyContacts'
 import { worldSeed } from '../world/WorldSeed'
 
 export const modes={free:'Free Ride',wave:'Big Wave Challenge',trial:'Time Trial'}
@@ -33,12 +34,14 @@ export class ModeManager {
   countdown=0
   readonly trip=new Voyage()
   readonly coast:Coast
+  readonly buoys:BuoyContacts
   private changes:Change[]=[]
   private initial:Sea='big'
   private freeSea:Sea
   nextCourse=0
   constructor(readonly sim:Simulation) {
     this.coast=new Coast(sim.world,sim.origin)
+    this.buoys=new BuoyContacts(sim)
     this.freeSea=sim.frame.field.sea
     this.trip.reset(sim.state,sim.frame,'free')
   }
@@ -50,6 +53,7 @@ export class ModeManager {
     this.move('Menu')
     this.sim.frame.field.transition('big')
     this.coast.chunks.dispose()
+    this.buoys.clear()
     this.sim.reset()
     this.trip.reset(this.sim.state,this.sim.frame,'free')
     this.countdown=0
@@ -61,6 +65,7 @@ export class ModeManager {
     this.initial=mode==='wave'?'big':mode==='trial'?'calm':this.freeSea
     this.sim.frame.field.transition(this.initial)
     this.coast.chunks.dispose()
+    this.buoys.clear()
     this.sim.reset()
     this.trip.reset(this.sim.state,this.sim.frame,mode,courseSeed)
     if(mode==='trial') this.nextCourse=(courseSeed-trialSeed+1)%courseCount
@@ -81,9 +86,13 @@ export class ModeManager {
     const mask=bits(input),last=this.changes.at(-1),sea=frame.field.sea
     if(!last || mask!==last[1] || input.steer!==last[2] || last[3]!==sea)
       this.changes.push([state.tick,mask,input.steer,sea])
-    if(this.trip.mode==='free') this.freeSea=sea
+    if(this.trip.mode==='free') {
+      this.freeSea=sea
+      this.buoys.prepare()
+    }
     this.coast.chunks.update(state.position.x,state.position.z)
     this.sim.step(input)
+    if(this.trip.mode==='free') this.buoys.resolve()
     const cue=this.trip.step(state)
     if(this.trip.finished) this.move('Results')
     return cue
