@@ -13,6 +13,7 @@ import { CameraRig } from './CameraRig'
 import { ModeManager } from './ModeManager'
 import { AudioMixer } from '../audio/AudioMixer'
 import { Marker } from './Marker'
+import type { Meter } from './Meter'
 import { Instruments, el } from './Instruments'
 import { bindHelp, Menu, download } from './Menu'
 import { depthAtlas, loadAtlas } from '../world/IslandView'
@@ -29,6 +30,7 @@ document.title='BLUEWATER · S76'
 const canvas=document.querySelector('canvas')!
 const query=new URLSearchParams(location.search)
 const benchmark=query.has('bench')
+const meter:Meter|undefined=query.has('meter')?window.bluewaterMeter:undefined
 const options=['calm','swell','big'] as const
 const records=readRecords(matchMedia('(prefers-reduced-motion: reduce)').matches)
 const field=new WaveField(options.find(o=>o===query.get('sea'))??records.sea)
@@ -184,7 +186,9 @@ async function boot() {
   }
   prepareScene()
   completed('Preparing the first frame')
-  const timer=benchmark&&query.has('effects')?new GPUTimer(renderer):null
+  const timestamps='device' in renderer.backend &&
+    (renderer.backend.device as GPUDevice).features.has('timestamp-query')
+  const timer=(meter && timestamps)||(benchmark&&query.has('effects'))?new GPUTimer(renderer):null
   let timerPending=false,draw=0,gpuTotal=0,gpuSamples=0,gpuPeak=0
   function recordGpu(sample:{delta:number}|null) {
     timerPending=false
@@ -192,6 +196,7 @@ async function boot() {
       gpuTotal+=sample.delta
       gpuSamples++
       gpuPeak=Math.max(gpuPeak,sample.delta)
+      meter?.gpu(sample.delta)
     }
   }
   scene.add(boat.root)
@@ -241,6 +246,7 @@ async function boot() {
     last=0
   }
   const menu=new Menu(helm,manager,rig,hud,cue,reset,{records,caps,choice,setQuality,signal})
+  meter?.begin(manager,rig,menu,budget,clock,cue,renderer,timestamps)
   weather.onclick=()=>{
     if(trip.mode!=='free' || menu.paused) return
     manager.setWeather(skies[(skies.indexOf(sky.preset)+1)%skies.length]!)
@@ -267,6 +273,7 @@ async function boot() {
     if(query.has('paused') || document.hidden) menu.pause(true)
   }
   const tick=()=>{
+    if(meter && !meter.step(helm.input)) return
     const before=s.tick
     if(manager.step(helm.input)) cue.ui('ping')
     if(before===s.tick) return
@@ -285,13 +292,15 @@ async function boot() {
   let firstFrame=true,rideFrames=0
   const stalls:number[][]=[]
   function drawFrame(now:number) {
-    const t0=benchmark?performance.now():0
+    const t0=benchmark||meter?performance.now():0
+    const oldCPU=cpu
     if(pending!==undefined) {
       applyQuality(pending)
       pending=undefined
       menu.skipDelta=true
     }
     const loading=manager.phase==='Loading'
+    if(loading) meter?.load()
     if(loading) manager.coast.chunks.update(s.position.x,s.position.z)
     const dt=menu.paused||menu.skipDelta||!last||loading?0:Math.max(0,(now-last)/1000)
     last=now
@@ -458,6 +467,7 @@ async function boot() {
       el('message').hidden=true
     }
     document.body.dataset.state='ready'
+    if(meter && dt>0 && manager.phase==='Playing') meter.frame(dt,performance.now()-t0,cpu-oldCPU,particles.visible)
     nextFrame=requestAnimationFrame(render)
   }
   nextFrame=requestAnimationFrame(render)

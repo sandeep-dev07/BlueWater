@@ -19,6 +19,7 @@
     "weather:check": "node tools/bench/atmosphere.mjs",
     "audio:check": "node tools/bench/audio.mjs",
     "player:check": "node tools/bench/player.mjs",
+    "perf": "node tools/bench/perf.mjs",
     "world:atlas": "node tools/world/atlas.mjs",
     "baseline": "node tools/bench/baseline.mjs",
     "ocean:check": "node tools/bench/ocean.mjs",
