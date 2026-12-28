@@ -169,7 +169,8 @@ export class IslandView {
         if(!route.visible) continue
         const pose=this.pose
         pose.scale.setScalar(1)
-        for(const [i,p] of a.channel.entries()) {
+        for(let i=0;i<a.channel.length;i++) {
+          const p=a.channel[i]!
           buoyPose(pose,p,a,this.frame,time)
           pose.updateMatrix()
           route.setMatrixAt(i,pose.matrix)

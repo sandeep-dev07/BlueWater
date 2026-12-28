@@ -24,6 +24,7 @@ export class Rain {
   })
   private readonly mesh=new Mesh(this.geo,this.mat)
   readonly cap:number
+  private warm=true
   get count() { return this.weight.value===0?0:this.geo.instanceCount }
   constructor(scene:Scene,quality:Quality) {
     const g=this.geo,mat=this.mat,plane=new PlaneGeometry()
@@ -64,7 +65,9 @@ export class Rain {
     this.drift.value=t*.45+sky.drift*.55
     const u=Math.max(0,(sky.storm-.22)/.78)
     this.weight.value=u
-    // Warm the pipeline at launch with a single transparent instance.
+    // Warm the pipeline at launch and skip the pass on dry frames.
+    this.mesh.visible=this.warm || u>0
+    this.warm=false
     this.geo.instanceCount=Math.max(1,Math.round(this.cap*budget*u))
   }
   dispose() {

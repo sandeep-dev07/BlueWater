@@ -1,0 +1,71 @@
+[
+  {
+    "profile": "safe",
+    "frames": 86322,
+    "medianFPS": 144.9275,
+    "meanFPS": 143.8557,
+    "low1pctFPS": 125.8246,
+    "p95ms": 7.1,
+    "p99ms": 7.2,
+    "worstMs": 118,
+    "wallSeconds": 600.0596,
+    "droppedTicks": 7,
+    "over50ms": 2,
+    "over100ms": 1,
+    "changeFromMinute6": {
+      "endTrackedBytes": -1074279,
+      "geometries": -3,
+      "textures": 0,
+      "programs": -4,
+      "uniformBuffers": -5,
+      "colliders": 0,
+      "audioGraphs": 0
+    }
+  },
+  {
+    "profile": "balanced",
+    "frames": 86223,
+    "medianFPS": 144.9275,
+    "meanFPS": 143.704,
+    "low1pctFPS": 116.0211,
+    "p95ms": 7.1,
+    "p99ms": 7.2,
+    "worstMs": 34.5,
+    "wallSeconds": 600.004,
+    "droppedTicks": 0,
+    "over50ms": 0,
+    "over100ms": 0,
+    "changeFromMinute6": {
+      "endTrackedBytes": -1074725,
+      "geometries": -3,
+      "textures": 0,
+      "programs": -4,
+      "uniformBuffers": -5,
+      "colliders": 0,
+      "audioGraphs": 0
+    }
+  },
+  {
+    "profile": "high",
+    "frames": 84730,
+    "medianFPS": 144.9275,
+    "meanFPS": 141.2141,
+    "low1pctFPS": 70.9867,
+    "p95ms": 7.1,
+    "p99ms": 13.9,
+    "worstMs": 28,
+    "wallSeconds": 600.0111,
+    "droppedTicks": 0,
+    "over50ms": 0,
+    "over100ms": 0,
+    "changeFromMinute6": {
+      "endTrackedBytes": -1074725,
+      "geometries": -3,
+      "textures": 0,
+      "programs": -4,
+      "uniformBuffers": -5,
+      "colliders": 0,
+      "audioGraphs": 0
+    }
+  }
+]

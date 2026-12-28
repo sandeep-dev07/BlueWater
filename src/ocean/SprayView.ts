@@ -61,7 +61,7 @@ export class SprayView {
     this.mesh.material.dispose()
     this.geometry.dispose()
   }
-  draw(camera:PerspectiveCamera,t:number,reduceMotion=false,compiling=false) {
+  draw(camera:PerspectiveCamera,t:number,reduceMotion=false,compiling=false,renderHeight=1080) {
     camera.updateMatrixWorld()
     const v=camera.matrixWorldInverse.elements
     const projection=camera.projectionMatrix.elements
@@ -94,6 +94,8 @@ export class SprayView {
       const d=-(v[2]*x+v[6]*y+v[10]*z+v[14])
       if(d<2.7 || d>64) continue
       const r=p.mist?p.radius*(1.28+u*2.3):Math.min(p.radius*1.28,d*.007)
+      // Skip subpixel specks before computing their rotation and opacity.
+      if(!p.mist && r*projection[5]*renderHeight<d*.48) continue
       if(Math.abs(v[0]*x+v[4]*y+v[8]*z+v[12])>d/projection[0]+r ||
          Math.abs(v[1]*x+v[5]*y+v[9]*z+v[13])>d/projection[5]+r) continue
       const fade=Math.min(1,(64-d)/16,(d-2.7)/4,u*12,(1-u)*2.1)

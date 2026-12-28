@@ -110,6 +110,8 @@ The default quality is Balanced. Use [Safe](http://localhost:5173/?quality=safe)
 
 ## Verify
 
+For the RTX 3050 A laptop, leave **Auto · Balanced** selected at 1080p. See the [Phase 12 report](docs/phase-12/REPORT.md) for measured frame times, the [scene data](docs/phase-12/metrics.csv) and reproduction instructions. The performance runner starts and closes its own production server on port 4173. Run `pnpm build` first. Use `pnpm perf --tag=after` for the seven scenes or `pnpm perf --tag=after --soak --profiles=balanced` for one continuous ten-minute run. It checks the hardware adapter before driving.
+
 Run these commands from a second terminal with the development server active. The browser checks open temporary Chrome profiles on a visible desktop. Leave the page in the foreground during timing and recording.
 
 | Command | Purpose |

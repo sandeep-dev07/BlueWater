@@ -4,6 +4,7 @@ import {AnimationMixer,Box3,Vector3} from 'three/webgpu'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {detailAt,inspectionTime,partName,waterline} from '../../src/boat/S76'
 import {WaveField} from '../../src/ocean/WaveField'
+import {batchHull} from '../../src/boat/Batch'
 
 const bytes=readFileSync('assets/boat/S76.glb')
 const gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')
@@ -12,6 +13,36 @@ const names=['S76','Hull','Deck','BowRail','SunDeck','Windshield','WindscreenFra
   'Cowling','LowerUnit','Propeller','BowSprayPort','BowSprayStarboard','SternWakePort','SternWakeStarboard','HelmCamera']
 const pos=o=>o.getWorldPosition(new Vector3())
 const bounds=o=>new Box3().setFromObject(o,true)
+it('batches fixed S76 parts without changing bounds, material coverage, sockets or joints',()=>{
+  for(const level of [0,1]) {
+    const scene=gltf.scenes[level].clone()
+    const node=name=>scene.getObjectByName(partName(name,level))
+    const joints=['Motor','Rudder','Propeller','SteeringWheel','BowSprayPort','SternWakeStarboard','HelmCamera']
+      .map(id=>[id,node(id),pos(node(id)),bounds(node(id))])
+    const tally=()=>{
+      let draws=0
+      const counts={}
+      scene.traverse(mesh=>{
+        if(!mesh.isMesh) return
+        const key=mesh.material.uuid+'/'+mesh.castShadow
+        counts[key]=(counts[key]??0)+mesh.geometry.index.count
+        draws++
+      })
+      return {draws,counts,box:bounds(scene)}
+    }
+    const initial=tally()
+    batchHull(scene)
+    const result=tally()
+    expect(result.draws).toBeLessThan(initial.draws)
+    expect(result.counts).toEqual(initial.counts)
+    expect(result.box).toEqual(initial.box)
+    for(const [name,original,location,box] of joints) {
+      expect(node(name)).toBe(original)
+      expect(pos(original)).toEqual(location)
+      expect(bounds(original)).toEqual(box)
+    }
+  }
+})
 it('packs three self-contained scenes, standard material factors and deterministic detail switches',()=>{
   expect(gltf.scenes).toHaveLength(3)
   expect(gltf.animations).toHaveLength(3)

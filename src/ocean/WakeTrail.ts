@@ -146,12 +146,20 @@ export class WakeTrail {
     const z0=Math.max(0,Math.ceil(cz-r)), z1=Math.min(n-1,Math.floor(cz+r))
     if(x1<x0 || z1<z0) return
     const peak=255*energy
+    if(peak<1) return
+    const pixels=this.pixels
     for(let j=z0;j<=z1;j++) {
       const row=1-(j-cz)*(j-cz)*inv
-      let index=2*(j*n+x0)+channel
-      for(let k=x0;k<=x1;k++,index+=2) {
+      // Clip each row to the disc. Overlapping older stamps cannot
+      // increase an already brighter byte, so avoid redundant writes.
+      const dx=r*Math.sqrt(Math.max(row,0))
+      const begin=Math.max(x0,Math.ceil(cx-dx)),end=Math.min(x1,Math.floor(cx+dx))
+      let index=2*(j*n+begin)+channel
+      for(let k=begin;k<=end;k++,index+=2) {
+        if(pixels[index]!>=peak) continue
         const h=row-(k-cx)*(k-cx)*inv
-        if(h>0) this.pixels[index]=Math.max(this.pixels[index]!,peak*h*(2-h))
+        const density=peak*h*(2-h)
+        if(density>pixels[index]!) pixels[index]=density
       }
     }
   }

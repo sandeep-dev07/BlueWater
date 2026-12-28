@@ -3,7 +3,7 @@ import { BufferGeometry, Float32BufferAttribute, Vector2 } from 'three/webgpu'
 export const budgets = {
   safe: { levels: 3, cells: 112, step: .625, scale: 2 / 3, triangles: 100000 },
   balanced: { levels: 4, cells: 160, step: .5, scale: .75, triangles: 210000 },
-  high: { levels: 4, cells: 208, step: .375, scale: 1, triangles: 335000 },
+  high: { levels: 4, cells: 208, step: .375, scale: .9, triangles: 335000 },
 } as const
 export type Quality = keyof typeof budgets
 
@@ -15,12 +15,15 @@ function build(first: number, end: number, budget: typeof budgets[Quality]) {
   for (let level = first; level < end; level++) {
     const step = budget.step * 2 ** level
     const last = level === budget.levels - 1
-    const size = half + (last ? 24 : 0)
+    // Only the far, stretched strip changes. Leave every shared LOD
+    // boundary, the crest grid and the 1,650 metre horizon in place.
+    const horizonCells=18
+    const size = half + (last ? horizonCells : 0)
     const hole = level === 0 ? 0 : half / 2
     const lookup = new Int32Array((size * 2 + 1) ** 2)
     function coord(i: number) {
       // Continue to the fully fogged horizon beyond the last uniform band.
-      const t = Math.max(0, Math.abs(i) - half) / 24
+      const t = Math.max(0, Math.abs(i) - half) / horizonCells
       return i * step + Math.sign(i) * (1650 - step * size) * t ** 3
     }
     function vertex(x: number, z: number) {

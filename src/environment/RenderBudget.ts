@@ -10,7 +10,7 @@ export class RenderBudget {
   private step=0
   private readonly floor:number
   constructor(readonly quality:Quality) {
-    this.floor=quality==='balanced'?2/3:quality==='high'?.75:.55
+    this.floor=quality==='balanced'?.67:quality==='high'?.75:.55
   }
   get scale() { return Math.max(this.floor,budgets[this.quality].scale-this.step*.05) }
   get rain() { return Math.max(.45,1-this.step*.18) }
@@ -19,10 +19,10 @@ export class RenderBudget {
     if(dt<=0 || dt>.25) return false
     this.elapsed+=dt
     this.frames++
-    if(this.elapsed<1) return false
+    if(this.elapsed<1-1e-9) return false
     const ms=this.elapsed*1000/this.frames
     this.frames=this.elapsed=0
-    const limit=this.quality==='balanced'?22.2:33.3
+    const limit=this.quality==='safe'?1000/30:1000/45
     this.slow=ms>limit?this.slow+1:0
     this.fast=ms<limit*.8?this.fast+1:0
     if(this.slow>=2 && this.scale>this.floor) {

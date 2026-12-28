@@ -23,13 +23,13 @@ Use strict TypeScript, Vite, pnpm and Three.js WebGPURenderer with TSL. Keep a r
 
 ## Graphics budgets
 
-The acceptance machine is a Windows RTX 3050 A laptop with 4 GB VRAM. Keep the HUD at display resolution. All rates below are future gameplay goals at a 1920 × 1080 display.
+The acceptance machine is a Windows RTX 3050 A laptop with 4 GB VRAM. Keep the HUD at display resolution. These starting budgets apply to a 1920 × 1080 viewport. See the [Phase 12 hardware measurements](phase-12/REPORT.md).
 
 | Preset | Internal rendering | Initial effects budget | Frame goal |
 | --- | --- | --- | --- |
-| Safe | 960 × 540 to 1280 × 720 | 2–3 rings, 800 spray particles, 1024 shadow | ≥30 fps, p95 ≤33.3 ms |
-| Balanced | Start at 1440 × 810, adapt scale 0.67–0.90 | 3–4 rings, 2,000 particles, half-resolution refraction | 45–60 fps median, p95 ≤22.2 ms if practical |
-| High | 1920 × 1080 when validated | 4 rings, 4,000 particles, 2048 shadow | 30–60 fps subject to measurement |
+| Safe | 1056 × 594 to 1280 × 720 | 3 levels, 800 spray particles, shadows off | ≥30 fps, p95 ≤33.3 ms |
+| Balanced | Start at 1440 × 810, adapt within 0.67–0.75 of display | 4 levels, 2,000 spray particles, 768 shadow | 45–60 fps median, p95 ≤22.2 ms if practical |
+| High | 1440 × 810 to 1728 × 972 | 4 levels, 4,000 spray particles, 1024 shadow | ≥45 fps preferred |
 
 Track ≤1.2 GB GPU resources on Balanced and ≤1.6 GB on High. Start Balanced at ≤150 draw calls, 200–350k visible triangles, 4–6 ms CPU work and 13–16 ms GPU work. Measure actual intervals. Reduce secondary effects, distant detail and resolution before wave motion, hull shape or responsiveness. After 2 s consistently slow, lower scale in 0.05 steps. Restore only after 8 s of headroom. Reserve film settings for offline captures.
 

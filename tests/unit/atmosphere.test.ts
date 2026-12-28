@@ -121,11 +121,29 @@ it('trims rain and raster resolution under pressure and restores only after sust
   observe(39,20)
   expect(b.scale).toBe(.75)
   observe(41,20)
-  expect(b.scale).toBe(2/3)
+  expect(b.scale).toBe(.67)
   expect(b.rain).toBeLessThan(1)
   observe(420,60)
-  expect(b.scale).toBe(2/3)
+  expect(b.scale).toBe(.67)
   observe(600,60)
   expect(b.scale).toBe(.75)
   expect(b.rain).toBe(1)
+})
+
+it('ignores isolated slow windows and waits eight full fast seconds before each recovery',()=>{
+  for(const q of ['safe','balanced','high'] as const) {
+    const b=new RenderBudget(q)
+    const start=b.scale
+    const step=(hz:number,n=hz)=>{for(let i=0;i<n;i++) b.observe(1/hz)}
+    for(let i=0;i<12;i++) {step(20);step(60)}
+    expect(b.scale).toBe(start)
+    step(20,39)
+    expect(b.scale).toBe(start)
+    step(20,1)
+    expect(b.scale).toBeCloseTo(start-.05)
+    step(60,479)
+    expect(b.scale).toBeCloseTo(start-.05)
+    step(60,1)
+    expect(b.scale).toBe(start)
+  }
 })

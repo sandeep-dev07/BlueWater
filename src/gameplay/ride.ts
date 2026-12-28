@@ -5,6 +5,7 @@ import { WaveField } from '../ocean/WaveField'
 import { BreakerFrame } from '../ocean/BreakingWave'
 import { daylight } from '../boat/lighting'
 import { loadS76, partName } from '../boat/S76'
+import { batchHull } from '../boat/Batch'
 import { Simulation, initPhysics } from '../boat/Simulation'
 import { idle } from '../boat/BoatConfig'
 import { skies, skyNames } from '../environment/Atmosphere'
@@ -123,6 +124,7 @@ async function boot() {
     graphics,
     loadS76().then(model=>{
       own(()=>disposeMeshes(model.root))
+      for(const level of model.levels.slice(0,2)) batchHull(level.scene)
       completed('Powerboat loaded')
       return model
     }),
@@ -179,6 +181,7 @@ async function boot() {
   let {quality,budget,wake,spray,ocean,land,rain,particles,level}=layer
   function prepareScene() {
     renderer.shadowMap.enabled=quality!=='safe'
+    lights.key.shadow.mapSize.setScalar(quality==='high'?1024:768)
     rig.socket=socket(level)
     boat.show(level,0)
     land.update(s.position.x,s.position.z,s.seconds)
@@ -355,7 +358,7 @@ async function boot() {
     land.update(focus.x,focus.z,time)
     const t3=benchmark?performance.now():0
     wake.paint(time,boat.root.position.x,boat.root.position.z)
-    particles.draw(camera,time,rig.reduced,cold)
+    particles.draw(camera,time,rig.reduced,cold,canvas.height)
     if(manager.phase==='Playing') cue.update(manager,wake,camera,rig.view)
     rain.draw(sky,time,budget.rain)
     marker.update(trip,time,camera.position)
@@ -406,10 +409,31 @@ async function boot() {
         }).catch(()=>fail('The GPU stopped while preparing the first frame.'))
         return
       }
-      if(loading) {
-        rideFrames=3
-        bar.value=3
+      // On the WebGL2 fallback the first submitted draws can still be
+      // compiling on the driver. Poll without blocking the UI or reading pixels.
+      const gl=renderer.getContext() as WebGL2RenderingContext
+      const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+      if(!fence) return fail('WebGL2 could not prepare the first frame.')
+      gl.flush()
+      const release=()=>gl.deleteSync(fence)
+      signal.addEventListener('abort',release,{once:true})
+      const started=performance.now()
+      const poll=()=>{
+        if(stopped) return
+        const status=gl.clientWaitSync(fence,0,0)
+        if(status===gl.TIMEOUT_EXPIRED && performance.now()-started<15000) {
+          nextFrame=requestAnimationFrame(poll)
+          return
+        }
+        signal.removeEventListener('abort',release)
+        release()
+        if(status!==gl.CONDITION_SATISFIED && status!==gl.ALREADY_SIGNALED)
+          return fail('WebGL2 stopped while preparing the first frame.')
+        last=0
+        nextFrame=requestAnimationFrame(render)
       }
+      nextFrame=requestAnimationFrame(poll)
+      return
     }
     document.body.dataset.phase=manager.phase
     document.body.dataset.paused=String(menu.paused)

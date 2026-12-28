@@ -1,3 +1,11 @@
+# Phase 12 — Laptop performance
+
+[Before and after](phase-12/REPORT.md) · [86 measured windows](phase-12/metrics.csv) · [Ten-minute runs](phase-12/soak.json) · [Benchmark runner](../tools/bench/perf.mjs)
+
+Use **Auto · Balanced** at 1080p on the measured RTX 3050 A laptop. Headless Chrome selected hardware WebGPU on AC. Across seven short scenes, Balanced's average draw count went from 136 to 77 and the worst p95 interval went from 21.0 to 13.9 ms. The 600-second Balanced ride averaged 143.7 FPS, with a 116.0 FPS 1% low and no discarded simulation ticks. Edge passed the same routes in hardware WebGL2.
+
+All three ten-minute runs matched at every one-minute position. Tracked resources settled as the islands streamed out. The Safe run missed a strict 30 FPS minimum, with two intervals over 50 ms and a worst interval of 118 ms. Driver 617.80 was used throughout. The report records test conditions and limitations.
+
 # Phase 11 — Start menu, settings and recovery
 
 [Play locally](http://localhost:5173/) · [Start menu at 720p](phase-11/start.jpg) · [Start menu at 1080p](phase-11/menu-wide.jpg) · [Settings](phase-11/preferences.jpg) · [First ride](phase-11/guide.jpg)
