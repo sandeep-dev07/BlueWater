@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { Quaternion, Vector3 } from 'three/webgpu'
 import { BreakerFrame } from '../ocean/BreakingWave'
+import { weatherSeconds } from '../ocean/WaveField'
 import { BoatConfig as c, contacts, drag, limit, pressure, saturate, stepSeconds as dt, type Controls } from './BoatConfig'
 import { BoatState } from './BoatState'
 
@@ -59,7 +60,7 @@ export class Simulation {
   reset() {
     this.origin.x=this.origin.z=0
     const {field}=this.frame
-    field.advanceSea(4)
+    field.advanceSea(weatherSeconds)
     // Start on the shoulder with open water to build speed. Heading and
     // position are wholly player/physics-controlled after placement.
     const offset=this.frame.world(-28,this.frame.travel(0)+119)

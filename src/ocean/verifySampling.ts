@@ -2,7 +2,7 @@ import {
   FloatType, MeshBasicNodeMaterial, NearestFilter, QuadMesh, RenderTarget, Vector2, type WebGPURenderer,
 } from 'three/webgpu'
 import { float, mix, uniform, vec4 } from 'three/tsl'
-import { WaveField, energy } from './WaveField'
+import { WaveField, weatherSeconds } from './WaveField'
 import { swellNode } from './swellNode'
 import { BreakerFrame } from './BreakingWave'
 import { breakerNode } from './breakerNode'
@@ -30,10 +30,10 @@ export async function verifySampling(renderer: WebGPURenderer, heading = 27) {
   }
   try {
     renderer.setRenderTarget(target)
-    for (const sea of ['swell', 'calm', 'big'] as const) {
+    for (const sea of ['swell', 'calm', 'storm', 'storm', 'big'] as const) {
       field.transition(sea)
-      field.advanceSea(4)
-      gain.value = energy[sea]
+      field.advanceSea(sea==='storm'?weatherSeconds/2:weatherSeconds)
+      gain.value = field.gain
       for (const t of [0, 3, 8.75, 30, 120]) {
         time.value = t
         for (const [x, z] of [[0, 0], [0, -16], [-16.125, 13.625], [31.5, -30], [101.75, 86.25]] as const) {

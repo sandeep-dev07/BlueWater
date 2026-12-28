@@ -7,7 +7,7 @@ import { viewNames, type CameraRig } from './CameraRig'
 
 export const el=(id:string)=>document.getElementById(id)!
 const set=(id:string,text:string)=>{ if(el(id).textContent!==text) el(id).textContent=text }
-const seas={calm:'Calm',swell:'Swell',big:'Big Wave'}
+const seas={calm:'Calm',swell:'Swell',big:'Big Wave',storm:'Heavy swell'}
 const points=['N','NE','E','SE','S','SW','W','NW']
 export const knots=(v:number)=>Math.round(v*1.94384)
 export const metres=(m:number)=>m<1000?Math.floor(m)+' m':(m/1000).toFixed(2)+' km'

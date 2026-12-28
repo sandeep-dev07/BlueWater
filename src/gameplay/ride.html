@@ -13,6 +13,14 @@
       <div id="guide"></div><div id="event" hidden></div>
     </div>
     <div class="buttons">
+      <button id="weather" title="Cycle weather (T)" aria-keyshortcuts="T">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <g id="daylightIcon"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g>
+          <g id="sunsetIcon"><path d="M2 16h20M5 20h14M6 16a6 6 0 0 1 12 0M12 3v3M4 7l2 2m12 0 2-2"/></g>
+          <g id="stormIcon"><path d="M6 14a4 4 0 0 1 0-8 6 6 0 0 1 11 1 3.5 3.5 0 1 1 1 7ZM7 17l-2 4m8-4-2 4m8-4-2 4"/></g>
+        </svg>
+        <span id="weatherName">Daylight</span><kbd>T</kbd>
+      </button>
       <button id="sea" title="Change sea state">
         <svg viewBox="0 0 24 24"><path d="M2 9q5 0 6-4 4 6 8 0 2 4 6 4M2 15q5 0 6-4 4 6 8 0 2 4 6 4M2 20q5 0 6-4 4 6 8 0 2 4 6 4"/></svg>
         <span id="seaName">Big Wave</span><span id="wave" title="Estimated local crest to trough height"></span>
@@ -120,7 +128,7 @@
         <dl><dt>Throttle</dt><dd>W / ↑</dd><dt>Brake, then reverse</dt><dd>S / ↓</dd><dt>Steer</dt><dd>A D / ← →</dd>
         <dt>Boost and trim</dt><dd>Shift</dd><dt>Brake and brace</dt><dd>Space</dd><dt>Cycle cameras</dt><dd>C</dd>
         <dt>Orbit drone</dt><dd>Drag / I J K L</dd><dt>Zoom drone</dt><dd>Wheel / − +</dd>
-        <dt>Free Ride destination</dt><dd>M</dd><dt>Hide HUD / Debug</dt><dd>H / P</dd><dt>Fullscreen</dt><dd>F</dd></dl>
+        <dt>Free Ride weather</dt><dd>T</dd><dt>Free Ride destination</dt><dd>M</dd><dt>Hide HUD / Debug</dt><dd>H / P</dd><dt>Fullscreen</dt><dd>F</dd></dl>
       </details>
     </div>
     <div id="preferences" hidden>
@@ -128,6 +136,7 @@
       <div class="option"><label for="sensitivity">Drone sensitivity</label><output id="multiplier" for="sensitivity"></output></div>
       <input id="sensitivity" type="range" min="25" max="200" step="5" value="100">
       <label class="option">Reduce motion<input type="checkbox" id="reduced"></label>
+      <label class="option">Reduce flashes<input type="checkbox" id="reduceFlash"></label>
       <label class="option">Event sounds<input type="checkbox" id="sounds" checked></label>
       <label class="option">Debug instruments<input type="checkbox" id="stats"></label>
       <button id="fullscreen">Enter fullscreen</button>

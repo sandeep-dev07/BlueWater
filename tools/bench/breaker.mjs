@@ -11,7 +11,7 @@ await withBrowser('chrome', async page => {
     await page.waitForSelector('body[data-state=ready]')
     const parity = JSON.parse(await page.locator('body').getAttribute('data-parity'))
     const size = await page.locator('canvas').evaluate(c => [c.width,c.height])
-    assert.equal(parity.samples, 75)
+    assert.equal(parity.samples, 125)
     assert.equal(parity.foldedSamples, 84)
     assert.ok(parity.foldedError < .002)
     assert.ok(parity.heightError < .0005 && parity.normalError < .0005 && parity.velocityError < .0005)

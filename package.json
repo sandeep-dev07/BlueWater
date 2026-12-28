@@ -16,6 +16,7 @@
     "camera:check": "node tools/bench/camera.mjs",
     "modes:check": "node tools/bench/modes.mjs",
     "world:check": "node tools/bench/world.mjs",
+    "weather:check": "node tools/bench/atmosphere.mjs",
     "world:atlas": "node tools/world/atlas.mjs",
     "baseline": "node tools/bench/baseline.mjs",
     "ocean:check": "node tools/bench/ocean.mjs",

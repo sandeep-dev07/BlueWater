@@ -1,9 +1,9 @@
 import {
   DataTexture, DoubleSide, Fog, Group, InstancedMesh, LinearFilter, Mesh, MeshLambertNodeMaterial,
   Object3D, RedFormat, RepeatWrapping, TextureLoader, BufferGeometry, Float32BufferAttribute,
-  type Scene, type Texture, type Object3DEventMap,
+  type Scene, type Texture, type Object3DEventMap, type Node,
 } from 'three/webgpu'
-import { cameraPosition, dot, fract, length, mix, positionWorld, screenCoordinate, smoothstep, texture, vec2 } from 'three/tsl'
+import { cameraPosition, length, mix, output, positionWorld, smoothstep, texture, uniform, vec2, vec4 } from 'three/tsl'
 import grainURL from '../../assets/environment/grain.webp'
 import type { BreakerFrame } from '../ocean/BreakingWave'
 import type { Quality } from '../ocean/OceanClipmap'
@@ -28,7 +28,7 @@ export function depthAtlas() {
   return atlas
 }
 
-function surface(atlas:Texture) {
+function surface(atlas:Texture,visibility:Node<'float'>,sky?:Node<'vec3'>) {
   atlas.wrapS=atlas.wrapT=RepeatWrapping
   const mat=new MeshLambertNodeMaterial()
   mat.side=DoubleSide
@@ -39,11 +39,12 @@ function surface(atlas:Texture) {
   const rough=large.r.mul(1.11).add(grain.b.mul(.68)).add(.09)
   const sand=grain.g.mul(.51).add(.73)
   mat.colorNode=mix(sand,rough,smoothstep(2,6,p.y))
-  // Match atmospheric extinction with a screen-door fade at the horizon.
-  // Geometry stays opaque, including when spray crosses the coast.
-  const far=smoothstep(980,1270,length(cameraPosition.sub(p)))
-  const dither=fract(dot(screenCoordinate.xy,vec2(.06711056,.00583715))).mul(52.982).fract()
-  mat.maskNode=far.lessThanEqual(dither)
+  // A constant fog colour leaves pale cliff-shaped patches against dark
+  // scud. Blend distant terrain into the same sky ray, retaining depth.
+  if(sky) {
+    const far=smoothstep(795,1200,length(cameraPosition.sub(p)).mul(visibility))
+    mat.outputNode=mix(output,vec4(sky,1),far)
+  }
   return mat
 }
 
@@ -81,6 +82,7 @@ type Site={
   a:Island,root:Group,land:Mesh,rocks:InstancedMesh<DetailGeometry>,palms:InstancedMesh<DetailGeometry>|null,route:InstancedMesh|null,
 }
 export class IslandView {
+  private readonly extinction=uniform(1)
   readonly chunks:ChunkManager
   readonly sites=new Map<number,Site>()
   readonly pending=new Map<Island,Generator<void,BufferGeometry>>()
@@ -88,9 +90,9 @@ export class IslandView {
   private readonly mat
   private readonly pose=new Object3D()
   private readonly atlas:Texture
-  constructor(private readonly scene:Scene,private readonly frame:BreakerFrame,private readonly quality:Quality,atlas:Texture) {
+  constructor(private readonly scene:Scene,private readonly frame:BreakerFrame,private readonly quality:Quality,atlas:Texture,sky?:Node<'vec3'>) {
     this.atlas=atlas
-    this.mat=surface(atlas)
+    this.mat=surface(atlas,this.extinction,sky)
     scene.fog=new Fog(0xadc9db,50,1210)
     this.chunks=new ChunkManager(region,1450,155,a=>this.pending.set(a,terrain(a)),a=>this.release(a))
   }
@@ -148,11 +150,13 @@ export class IslandView {
   }
 
   update(x:number,z:number,time:number) {
+    const sight=this.scene.fog instanceof Fog?this.scene.fog.far:1210
+    this.extinction.value=1210/sight
     this.chunks.update(x,z)
     this.stage(x,z)
     for(const {a,root,rocks,palms,route} of this.sites.values()) {
       const d=distance(a,x,z)
-      root.visible=d<1490
+      root.visible=d<sight+290
       rocks.visible=d<1060
       rocks.geometry.select(d,360)
       if(palms) {

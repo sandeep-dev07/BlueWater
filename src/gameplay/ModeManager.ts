@@ -1,4 +1,5 @@
-import { BoatConfig, idle, type Controls } from '../boat/BoatConfig'
+import { BoatConfig, idle, stepSeconds, type Controls } from '../boat/BoatConfig'
+import { Atmosphere, type Sky } from '../environment/Atmosphere'
 import type { Simulation } from '../boat/Simulation'
 import { seed, type Sea } from '../ocean/WaveField'
 import { Voyage, courseCount, isCourse, trialSeed } from './Voyage'
@@ -15,7 +16,7 @@ const transitions:Record<Phase,Phase[]>={
   Results:['Loading','Menu','Recovery'], Recovery:[],
 }
 export const startTicks=3*BoatConfig.hz
-export type Change=[number,number,number,Sea]
+export type Change=[number,number,number,Sea,Sky?]
 function bits(c:Controls) {
   return Number(c.gas)+2*Number(c.brake)+4*Number(c.boost)+8*Number(c.brace)
 }
@@ -37,13 +38,33 @@ export class ModeManager {
   readonly buoys:BuoyContacts
   private changes:Change[]=[]
   private initial:Sea='big'
+  private initialSky:Sky='daylight'
+  private freeSky:Sky
+  private fairSea:Sea
+  readonly sky:Atmosphere
   private freeSea:Sea
   nextCourse=0
-  constructor(readonly sim:Simulation) {
+  constructor(readonly sim:Simulation,sky:Sky='daylight') {
     this.coast=new Coast(sim.world,sim.origin)
     this.buoys=new BuoyContacts(sim)
     this.freeSea=sim.frame.field.sea
+    this.fairSea=this.freeSea==='storm'?'big':this.freeSea
+    this.freeSky=this.freeSea==='storm'?'storm':sky
+    if(this.freeSky==='storm') this.freeSea='storm'
+    this.sky=new Atmosphere(this.freeSky)
     this.trip.reset(sim.state,sim.frame,'free')
+  }
+  setWeather(preset:Sky) {
+    if(this.trip.mode!=='free' || this.phase!=='Playing') return
+    this.freeSky=preset
+    this.sky.transition(preset)
+    this.freeSea=preset==='storm'?'storm':this.fairSea
+    this.sim.frame.field.transition(this.freeSea)
+  }
+  setSea(sea:Exclude<Sea,'storm'>) {
+    if(this.trip.mode!=='free' || this.phase!=='Playing') return
+    this.fairSea=sea
+    this.setWeather(this.freeSky==='storm'?'daylight':this.freeSky)
   }
   private move(next:Phase) {
     if(!transitions[this.phase].includes(next)) throw Error(this.phase+' → '+next)
@@ -51,6 +72,7 @@ export class ModeManager {
   }
   menu() {
     this.move('Menu')
+    this.sky.reset('daylight')
     this.sim.frame.field.transition('big')
     this.coast.chunks.dispose()
     this.buoys.clear()
@@ -63,6 +85,8 @@ export class ModeManager {
     if(!isCourse(courseSeed)) throw Error('Unknown course')
     this.move('Loading')
     this.initial=mode==='wave'?'big':mode==='trial'?'calm':this.freeSea
+    this.initialSky=mode==='free'?this.freeSky:'daylight'
+    this.sky.reset(this.initialSky)
     this.sim.frame.field.transition(this.initial)
     this.coast.chunks.dispose()
     this.buoys.clear()
@@ -84,14 +108,20 @@ export class ModeManager {
     if(this.countdown) { this.countdown--; return false }
     const {frame,state}=this.sim
     const mask=bits(input),last=this.changes.at(-1),sea=frame.field.sea
-    if(!last || mask!==last[1] || input.steer!==last[2] || last[3]!==sea)
-      this.changes.push([state.tick,mask,input.steer,sea])
+    if(!last || mask!==last[1] || input.steer!==last[2] || last[3]!==sea || (last[4]??'daylight')!==this.sky.preset) {
+      // Daylight is the original four-element format used by saved runs.
+      const change:Change=[state.tick,mask,input.steer,sea]
+      if(this.sky.preset!=='daylight') change.push(this.sky.preset)
+      this.changes.push(change)
+    }
     if(this.trip.mode==='free') {
       this.freeSea=sea
+      if(sea!=='storm') this.fairSea=sea
       this.buoys.prepare()
     }
     this.coast.chunks.update(state.position.x,state.position.z)
     this.sim.step(input)
+    this.sky.advance(stepSeconds)
     if(this.trip.mode==='free') this.buoys.resolve()
     const cue=this.trip.step(state)
     if(this.trip.finished) this.move('Results')
@@ -102,7 +132,7 @@ export class ModeManager {
     const {state:s}=this.sim
     return {
       version:1,hz:BoatConfig.hz,seed,worldSeed,courseSeed:this.trip.courseSeed,sea:this.initial,mode:this.trip.mode,
-      ticks:s.tick,inputs:this.changes.slice(),events:this.trip.events.slice(),
+      sky:this.initialSky,ticks:s.tick,inputs:this.changes.slice(),events:this.trip.events.slice(),
       result:{outcome:this.trip.outcome,score:this.trip.score,position:s.position.toArray(),
         rotation:s.rotation.toArray(),health:s.health,energy:this.trip.energy,distance:this.trip.distance},
     }
@@ -118,7 +148,7 @@ export function replay(sim:Simulation,data:Trace) {
     (data.worldSeed!==undefined && data.worldSeed!==worldSeed) || !isCourse(data.courseSeed))
     throw Error('Incompatible BLUEWATER trace')
   sim.frame.field.transition(data.sea)
-  const game=new ModeManager(sim)
+  const game=new ModeManager(sim,data.sky)
   game.menu()
   game.start(data.mode,data.courseSeed)
   game.ready()
@@ -130,6 +160,7 @@ export function replay(sim:Simulation,data:Trace) {
     if(change && change[0]===tick) {
       readChange(command,change)
       sim.frame.field.transition(change[3])
+      game.sky.transition(change[4]??'daylight')
       i++
     }
     game.step(command)

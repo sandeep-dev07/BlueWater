@@ -43,8 +43,8 @@ class Builder {
 const dry=new Color(0xffedbd), wet=new Color(0xcaac81), stone=new Color(0x87715e)
 const basalt=new Color(0x655956), heath=new Color(0x829e3b), scrub=new Color(0x506234)
 
-// Project small, static contact and canopy shadows along the sun's ground
-// direction. Cache factors on the same grid instead of a large shadow map.
+// Direction-independent contact occlusion only. The live key light
+// supplies directional shading as the sun crosses the islands.
 function occlusion(a:Island) {
   const shade=new Float32Array(samples*samples).fill(1)
   function stamp(x:number,z:number,r:number,amount:number) {
@@ -58,10 +58,9 @@ function occlusion(a:Island) {
   }
   for(const p of a.palms) {
     stamp(p.x,p.z,4.2,.56)
-    stamp(p.x-5,p.z+11,7.8,.51)
-    for(let i=1;i<5;i++) stamp(p.x-i,p.z+i*2.2,2.1,.25)
+    stamp(p.x,p.z,7.8,.30)
   }
-  for(const p of a.rocks) stamp(p.x-1.5,p.z+2,7,.5)
+  for(const p of a.rocks) stamp(p.x,p.z,7,.5)
   return shade
 }
 export function* terrain(a:Island):Generator<void,BufferGeometry> {

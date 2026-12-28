@@ -1,5 +1,5 @@
 import './ui/ocean.css'
-import { PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu'
+import { ACESFilmicToneMapping, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu'
 import { inspect } from './render/diagnostic'
 import { WaveField, type Sea } from './ocean/WaveField'
 import { makeOcean } from './ocean/Ocean'
@@ -88,6 +88,7 @@ async function boot() {
   const quality: Quality = adapter.api === 'WebGL2' || params.get('quality') === 'safe' ? 'safe'
     : params.get('quality') === 'high' ? 'high' : 'balanced'
   const budget = budgets[quality]
+  renderer.toneMapping=ACESFilmicToneMapping
   const ocean = makeOcean(scene, frame, quality)
   const profiler = new OceanProfiler()
   function resize() {

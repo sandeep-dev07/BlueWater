@@ -1,0 +1,137 @@
+{
+  "adapter": {
+    "api": "WebGL2",
+    "name": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 A Laptop GPU Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "acceleration": "Hardware",
+    "webgpu": "Unavailable"
+  },
+  "browser": "159.0.8154.113",
+  "headless": true,
+  "report": {
+    "duration": 36.006099999999996,
+    "quality": "safe",
+    "scales": [
+      0.6666666666666666
+    ],
+    "changes": [
+      3.0001,
+      15.0059,
+      29.0061
+    ],
+    "slow": [
+      {
+        "ms": 41.79999999999927,
+        "t": 12.6185,
+        "sky": "sunset",
+        "draws": 82,
+        "programs": 26,
+        "previousPrograms": 26,
+        "particles": 280,
+        "colliders": 3
+      },
+      {
+        "ms": 58,
+        "t": 13.100200000000001,
+        "sky": "sunset",
+        "draws": 82,
+        "programs": 26,
+        "previousPrograms": 26,
+        "particles": 366,
+        "colliders": 3
+      },
+      {
+        "ms": 115.70000000000073,
+        "t": 13.1659,
+        "sky": "sunset",
+        "draws": 82,
+        "programs": 26,
+        "previousPrograms": 26,
+        "particles": 374,
+        "colliders": 3
+      },
+      {
+        "ms": 41.599999999998545,
+        "t": 13.228,
+        "sky": "sunset",
+        "draws": 82,
+        "programs": 26,
+        "previousPrograms": 26,
+        "particles": 385,
+        "colliders": 3
+      },
+      {
+        "ms": 41.20000000000073,
+        "t": 15.721700000000002,
+        "sky": "storm",
+        "draws": 81,
+        "programs": 26,
+        "previousPrograms": 26,
+        "particles": 343,
+        "colliders": 3
+      },
+      {
+        "ms": 62.599999999998545,
+        "t": 15.895,
+        "sky": "storm",
+        "draws": 81,
+        "programs": 26,
+        "previousPrograms": 26,
+        "particles": 446,
+        "colliders": 3
+      }
+    ],
+    "overall": {
+      "frames": 4780,
+      "avgFPS": 132.59729812200086,
+      "medianMs": 7,
+      "p95ms": 13.700000000000728,
+      "p99ms": 20.200000000000728,
+      "maxMs": 115.70000000000073
+    },
+    "byCondition": {
+      "daylight": {
+        "frames": 403,
+        "avgFPS": 134.33781126037528,
+        "medianMs": 7,
+        "p95ms": 13.799999999999272,
+        "p99ms": 14.099999999998545,
+        "maxMs": 20.899999999999636
+      },
+      "transition": {
+        "frames": 3142,
+        "avgFPS": 136.77341842131656,
+        "medianMs": 6.900000000001455,
+        "p95ms": 7.299999999999272,
+        "p99ms": 14.099999999998545,
+        "maxMs": 62.599999999998545
+      },
+      "sunset": {
+        "frames": 445,
+        "avgFPS": 109.53306914121148,
+        "medianMs": 7,
+        "p95ms": 17.200000000000728,
+        "p99ms": 38.400000000001455,
+        "maxMs": 115.70000000000073
+      },
+      "storm": {
+        "frames": 790,
+        "avgFPS": 131.35797542441932,
+        "medianMs": 7,
+        "p95ms": 13.799999999995634,
+        "p99ms": 15.10000000000582,
+        "maxMs": 34.80000000000291
+      }
+    },
+    "peakSpeed": 40.702836269066076,
+    "peakRain": 2400,
+    "glow": 0,
+    "peakMemory": 30676077,
+    "sunError": 2.1350154548329877e-15,
+    "peakExposureStep": 0.00018749972873266518,
+    "peakGainStep": 0.001835934843840592,
+    "peakStep": 0.17461005934840873,
+    "dropped": 6,
+    "gpuMs": 3.1396588438538187,
+    "samples": 301
+  }
+}

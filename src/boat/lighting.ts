@@ -2,7 +2,7 @@ import {
   DataTexture, DirectionalLight, EquirectangularReflectionMapping, HemisphereLight,
   SRGBColorSpace, type Scene,
 } from 'three/webgpu'
-import { sun } from '../ocean/textures'
+import { midday, type Atmosphere } from '../environment/Atmosphere'
 
 // A low-cost sky and sea reflection environment for chrome, glass and lacquer.
 // The horizon band gives the curved cowling and rails a visible sky reflection.
@@ -26,14 +26,23 @@ export function daylight(scene: Scene) {
   scene.environment = probe
   scene.environmentIntensity = .88
   const key = new DirectionalLight(0xffeed1,2.32)
-  key.position.copy(sun).multiplyScalar(9)
+  key.position.copy(midday).multiplyScalar(9)
   key.castShadow = true
   key.shadow.mapSize.set(1024,1024)
   Object.assign(key.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:1,far:19})
   key.shadow.camera.updateProjectionMatrix()
   key.shadow.bias = -.00023
   key.shadow.normalBias = .009
-  scene.add(key,new HemisphereLight(0xfff6e4,0x4b9fbf,.85))
+  const fill=new HemisphereLight(0xfff6e4,0x4b9fbf,.85)
+  scene.add(key,fill)
   scene.add(key.target)
-  return key
+  return {key,update(sky:Atmosphere) {
+    key.position.copy(key.target.position).addScaledVector(sky.sun,9)
+    key.color.copy(sky.direct)
+    key.intensity=sky.sunlight
+    fill.color.copy(sky.ambient)
+    fill.groundColor.setRGB(.065,.34,.52).multiply(sky.waterLight)
+    fill.intensity=.85+sky.storm*.26
+    scene.environmentIntensity=.88-sky.dusk*.39-sky.storm*.47
+  }}
 }

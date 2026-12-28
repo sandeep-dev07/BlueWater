@@ -28,6 +28,12 @@ button:active,button.held { background:#28667c }
 .buttons { gap:.55rem; pointer-events:auto }
 .buttons svg { width:1.25rem; height:1.25rem; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
 #sea svg,#wave { color:var(--aqua) }
+#weather svg g { display:none }
+#weather[data-sky=daylight] #daylightIcon { display:block; color:#ffd880 }
+#weather[data-sky=sunset] #sunsetIcon { display:block; color:#ffac78 }
+#weather[data-sky=storm] #stormIcon { display:block; color:#abd8ff }
+@media(max-width:960px) { #weather kbd,#weatherName { display:none } #weather { min-width:44px } }
+@media(max-width:395px) { #wave { display:none } #sea { min-width:44px } }
 #wave { min-width:3em; font-weight:600; font-size:.9em }
 #pause { min-width:44px; padding:.7rem }
 kbd { font:600 .85em "Segoe UI",sans-serif; background:#ffffff0a; padding:.13em .42em; border-radius:5px; border:1px solid #e6faff80 }

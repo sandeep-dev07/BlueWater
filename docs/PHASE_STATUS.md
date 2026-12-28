@@ -1,3 +1,48 @@
+# Phase 09 — Atmosphere and sea states
+
+[Daylight](http://localhost:5173/?ride&sea=calm) · [Sunset](http://localhost:5173/?ride&weather=sunset&sea=calm) · [Storm](http://localhost:5173/?ride&weather=storm)
+
+Press **T** or click the sky icon during Free Ride. The eight-second transition follows simulation time, including pauses. A second change during the fade begins at the current lighting, wind and wave strength. Sunset keeps the selected sea. Storm raises the sea and **T** restores the earlier sea on return to Daylight. The sea button can also take Storm directly to Calm. Both timed events retain their original sea and daylight rules.
+
+## Visual comparison
+
+| Capture | What to look for |
+| --- | --- |
+| [Daylight entry](phase-09/daylight.jpg) | Layered clouds above Cape Sol, blue-green water and reflected sunlight off the starboard side. |
+| [Backlit wall](phase-09/wall.jpg) | The survey camera faces a moving breaker at three seconds. Light passes through the curling lip and the foam retains texture against the sky. |
+| [Sunset wake](phase-09/sunset.jpg) | At 36 knots the low sun casts a long reflection to the right of the stern. The wake takes on the warmer light. |
+| [Storm sky](phase-09/squall.jpg) | Wind-driven rain crosses the chase view. The gray sky obscures the distant island as the boat launches. |
+| [Storm spray](phase-09/storm.jpg) | The boat meets the next swell amid whitecaps and short bow spray. The controls and instruments remain readable. |
+
+The [shot report](phase-09/shots.json) records fixed ticks, light direction, exposure, speed, particle counts and screenshot luminance. Across the five JPEG captures, fewer than 0.07% of pixels in each reached luma 252 or higher. Visual inspection found no obvious gradient bands or whiteout. JPEG histograms alone cannot establish display quality on every panel.
+
+## Rendering and gameplay
+
+- [Atmosphere](../src/environment/Atmosphere.ts) supplies linear light colours and a shared sun vector to the sky, reflected light, directional shadows and a local hull shadow on the waves. ACES filmic tone mapping compresses highlights. A compact environment probe still supplies indirect reflections on boat fittings.
+- [Sky](../src/environment/Sky.ts) combines an angular cloud bank with moving projected layers, directional density samples for self-shadowing and a thin illuminated rim. The water samples a lower-detail version of the same sky. Distant land blends into the sky in its viewing direction to avoid flat cutouts in fog. All layers reuse the procedural ripple texture. No volumetric marching or screen-space reflections are enabled.
+- [Rain](../src/environment/Rain.ts) renders one instanced, depth-tested draw. The camera follows a world-space volume with a soft outer fade. Safe, Balanced and High cap the streaks at 2,400, 5,200 and 7,800. A soft distant cloud glow lasts up to 1.68 seconds once per 23 seconds of storm time. **Esc → Settings → Reduce flashes** disables it and saves the setting locally.
+- Storm raises the [shared wave gain](../src/ocean/WaveField.ts) to 1.32, compared with 1.14 in Big Wave. Both amplitude and the second harmonic use that gain. Wave phase, crest direction and dispersion continue unchanged. The existing 120 Hz solver, boat forces and flight rules remain intact. The input trace retains the original four entries for daylight and adds an optional sky choice for other conditions.
+- [RenderBudget](../src/environment/RenderBudget.ts) trims raster resolution and rain count after two slow one-second windows and restores one step after eight windows with headroom. A controlled 20 Hz check lowered Balanced from 1440 × 810 to 1280 × 720 and restored 1440 × 810, with the same boat geometry, sea gain and expected physics ticks.
+
+## Verification
+
+- `pnpm weather:check` uses a controlled frame clock for the images. It checks pausing, weather controls, accessibility persistence and adaptive scale. The separate GPU readback matched 125 analytic samples, including half and full storm strength, within 0.000020 m for height, 0.000013 for normal vector error and 0.000105 m/s for velocity. Another 84 samples on the folded sheet matched within 0.0006 m.
+- `pnpm weather:check --live` drives through nine weather changes with ordinary steering and throttle, including a switch midway into Storm. It uses real frame intervals at a 1920 × 1080 viewport in headless Chrome. The first two seconds and cold initialization are outside the timed sample. See the [WebGPU run](phase-09/live.json).
+
+| Balanced WebGPU, 1440 × 810 | Average FPS | Frame p95 | Longest frame |
+| --- | ---: | ---: | ---: |
+| Daylight | 125.3 | 13.9 ms | 28.3 ms |
+| Sunset | 120.8 | 13.9 ms | 27.6 ms |
+| Storm | 110.5 | 14.0 ms | 34.8 ms |
+| Transitions | 109.6 | 14.0 ms | 55.3 ms |
+| Entire drive | 112.6 | 14.0 ms | 55.3 ms |
+
+Chrome 159 reported NVIDIA Lovelace hardware. The GPU timer averaged 5.48 ms across 636 samples. The run reached 40.9 knots and recorded zero dropped simulation steps. The largest change in exposure per tick was 0.000188. The shadow direction and sun uniform agreed within 5 × 10⁻¹⁵. All logged pose, speed and weather values were finite. One transition frame took 55.3 ms. It was the only frame over 40 ms in 10,694 intervals. An earlier run showed a 222.7 ms outlier. Spray shaders now initialize during loading and that outlier did not recur in the final run. These timings cover this local drive and can vary with other workloads.
+
+The [36-second WebGL2 fallback run](phase-09/webgl2.json) used the same laptop with Safe at 1280 × 720. Chrome reported hardware acceleration on the GeForce RTX 3050 A Laptop GPU. It averaged 132.6 FPS with a 13.7 ms p95. Six intervals exceeded 40 ms. A 115.7 ms sunset frame coincided with a six-step loss to the catch-up cap. These fallback hitches remain a limitation. Run `pnpm weather:check --live --fallback` to reproduce the check under `test-results/weather`.
+
+`pnpm test --maxWorkers=4 --disableConsoleIntercept` and `pnpm build` cover the simulation regressions, prior replay fixtures, new atmosphere checks and strict production compilation.
+
 # Phase 08 — 27 December 2026
 
 [Free Ride in Calm](http://localhost:5173/?ride&sea=calm) · [Departure and GPS](phase-08/departure.jpg) · [Coast contact](phase-08/coast.jpg) · [WebGPU measurements](phase-08/world.json)

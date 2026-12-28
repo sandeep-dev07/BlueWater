@@ -1,0 +1,93 @@
+{
+  "adapter": {
+    "api": "WebGPU",
+    "name": "nvidia lovelace",
+    "acceleration": "Hardware",
+    "webgpu": "Active"
+  },
+  "browser": "159.0.8154.113",
+  "headless": true,
+  "report": {
+    "duration": 95.00139999999999,
+    "quality": "balanced",
+    "scales": [
+      0.75
+    ],
+    "changes": [
+      3,
+      15.0002,
+      29.000399999999996,
+      42.0077,
+      52.0008,
+      56.007799999999996,
+      63.0009,
+      74.0011,
+      84.0012
+    ],
+    "slow": [
+      {
+        "ms": 55.30000000000291,
+        "t": 53.5632,
+        "sky": "storm",
+        "draws": 140,
+        "programs": 28,
+        "previousPrograms": 28,
+        "particles": 1161,
+        "colliders": 4
+      }
+    ],
+    "overall": {
+      "frames": 10694,
+      "avgFPS": 112.57493854907733,
+      "medianMs": 7,
+      "p95ms": 14,
+      "p99ms": 20.899999999999636,
+      "maxMs": 55.30000000000291
+    },
+    "byCondition": {
+      "daylight": {
+        "frames": 1382,
+        "avgFPS": 125.3185103238152,
+        "medianMs": 7,
+        "p95ms": 13.900000000001455,
+        "p99ms": 14.700000000004366,
+        "maxMs": 28.299999999995634
+      },
+      "transition": {
+        "frames": 7333,
+        "avgFPS": 109.61545648193118,
+        "medianMs": 7,
+        "p95ms": 14,
+        "p99ms": 20.900000000001455,
+        "maxMs": 55.30000000000291
+      },
+      "sunset": {
+        "frames": 1091,
+        "avgFPS": 120.75931152803157,
+        "medianMs": 7,
+        "p95ms": 13.900000000008731,
+        "p99ms": 14.200000000011642,
+        "maxMs": 27.600000000002183
+      },
+      "storm": {
+        "frames": 888,
+        "avgFPS": 110.5219923829438,
+        "medianMs": 7,
+        "p95ms": 14,
+        "p99ms": 20.80000000000291,
+        "maxMs": 34.79999999999927
+      }
+    },
+    "peakSpeed": 40.891576005040726,
+    "peakRain": 5200,
+    "glow": 0.44557363196617594,
+    "peakMemory": 42620138,
+    "sunError": 4.223410088179553e-15,
+    "peakExposureStep": 0.00018749972873266518,
+    "peakGainStep": 0.001835934843840592,
+    "peakStep": 0.17727094624400577,
+    "dropped": 0,
+    "gpuMs": 5.480808654088035,
+    "samples": 636
+  }
+}

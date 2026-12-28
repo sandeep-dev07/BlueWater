@@ -2,7 +2,8 @@ import {
   DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry,
   SpriteNodeMaterial, type PerspectiveCamera, type Scene, type Texture,
 } from 'three/webgpu'
-import { attribute, color, dot, mix, smoothstep, texture, uv, vec2 } from 'three/tsl'
+import { attribute, color, dot, mix, smoothstep, texture, uniform, uv, vec2 } from 'three/tsl'
+import type { Atmosphere } from '../environment/Atmosphere'
 import { softParticles } from 'three/addons/tsl/utils/SoftParticles.js'
 import type { Spray } from './Spray'
 
@@ -13,9 +14,10 @@ export class SprayView {
   private readonly center:InstancedBufferAttribute
   private readonly sprite:InstancedBufferAttribute
   private readonly mesh:Mesh
+  private warm=true
   visible=0
 
-  constructor(scene:Scene,private readonly spray:Spray,details:Texture) {
+  constructor(scene:Scene,private readonly spray:Spray,details:Texture,private readonly sky:Atmosphere) {
     const plane=new PlaneGeometry()
     const g=this.geometry
     g.setIndex(plane.index)
@@ -45,7 +47,7 @@ export class SprayView {
     const glass=rim.mul(gleam.mul(.6).add(.24)).add(bead.mul(.08))
     const weight=lens.select(glass,mist.select(vapor,bead))
     const light=mix(color(0x486f83),color(0xf8ffff),smoothstep(-.18,.28,p.y))
-    m.colorNode=lens.select(light,mist.select(color(0xc9ebee).rgb,color(0xf6fffe).rgb))
+    m.colorNode=lens.select(light,mist.select(color(0xc9ebee).rgb,color(0xf6fffe).rgb)).mul(uniform(sky.foamLight))
     m.opacityNode=softParticles({opacity:weight.mul(look.z),distance:mist.select(.45,.12),contrast:1})
     this.mesh=new Mesh(g,m)
     this.mesh.name='Airborne water'
@@ -81,9 +83,9 @@ export class SprayView {
       const u=age/p.life, drag=p.mist?2.6:.72
       const flight=(1-Math.exp(-drag*age))/drag
       const drift=age-flight
-      const x=p.x+p.vx*flight+drift*1.95
+      const x=p.x+p.vx*flight+drift*1.95*this.sky.wind
       const y=p.y+p.vy*flight-9.81*drift/drag
-      const z=p.z+p.vz*flight+drift*4.6
+      const z=p.z+p.vz*flight+drift*4.6*this.sky.wind
       const d=-(v[2]*x+v[6]*y+v[10]*z+v[14])
       if(d<2.7 || d>64) continue
       const r=p.mist?p.radius*(1.28+u*2.3):Math.min(p.radius*1.28,d*.007)
@@ -98,8 +100,12 @@ export class SprayView {
       this.center.setXYZW(count,x,y,z,r)
       this.sprite.setXYZW(count++,height,angle,p.alpha*fade,p.mist?1:0)
     }
-    this.visible=this.geometry.instanceCount=count
-    this.mesh.visible=count>0
+    // Compile the soft-depth and spray pipelines on the loading frame.
+    // The initial zero-filled slot has zero area and zero opacity.
+    this.visible=count
+    this.geometry.instanceCount=this.warm?Math.max(1,count):count
+    this.mesh.visible=this.warm || count>0
+    this.warm=false
     if(count) this.center.needsUpdate=this.sprite.needsUpdate=true
   }
 }

@@ -1,4 +1,4 @@
-import { Color, Group, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu'
+import { ACESFilmicToneMapping, Color, Group, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { BreakerFrame } from '../ocean/BreakingWave'
 import { makeOcean } from '../ocean/Ocean'
@@ -44,6 +44,7 @@ async function start() {
   const adapter = inspect(renderer,fail)
   document.body.dataset.adapter = JSON.stringify(adapter)
   renderer.shadowMap.enabled = true
+  renderer.toneMapping=ACESFilmicToneMapping
   const scene = new Scene()
   const sea = new Group()
   const camera = new PerspectiveCamera(36,1,.04,3000)

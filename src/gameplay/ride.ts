@@ -1,17 +1,18 @@
-import { GPUTimer, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu'
+import { ACESFilmicToneMapping, Fog, GPUTimer, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu'
 import { Spray } from '../ocean/Spray'
 import { SprayView } from '../ocean/SprayView'
 import { WakeTrail } from '../ocean/WakeTrail'
 import { FixedStep } from '../core/FixedStep'
 import { Helm } from '../input/Helm'
-import { WaveField, type Sea } from '../ocean/WaveField'
+import { WaveField } from '../ocean/WaveField'
 import { BreakerFrame } from '../ocean/BreakingWave'
 import { makeOcean } from '../ocean/Ocean'
-import { budgets } from '../ocean/OceanClipmap'
+import { RenderBudget } from '../environment/RenderBudget'
+import { Rain } from '../environment/Rain'
 import { daylight } from '../boat/lighting'
 import { loadS76, partName } from '../boat/S76'
 import { Simulation, initPhysics } from '../boat/Simulation'
-import { sun } from '../ocean/textures'
+import { skies, skyNames } from '../environment/Atmosphere'
 import { inspect } from '../render/diagnostic'
 import { CameraRig } from './CameraRig'
 import { ModeManager } from './ModeManager'
@@ -29,7 +30,7 @@ document.title='BLUEWATER · S76'
 const canvas=document.querySelector('canvas')!
 const query=new URLSearchParams(location.search)
 const benchmark=query.has('bench')
-const options:Sea[]=['calm','swell','big']
+const options=['calm','swell','big'] as const
 const field=new WaveField(options.find(o=>o===query.get('sea'))??'big')
 const frame=new BreakerFrame(field)
 const helm=new Helm()
@@ -74,6 +75,7 @@ canvas.addEventListener('webglcontextlost',event=>{
 
 async function boot() {
   const renderer=new WebGPURenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+  renderer.toneMapping=ACESFilmicToneMapping
   renderer.onDeviceLost=({api})=>fail(api+' device lost.')
   renderer.onError=()=>fail('Graphics error.')
   const [,boat,atlas]=await Promise.all([renderer.init(),loadS76(),loadAtlas(),initPhysics()])
@@ -82,6 +84,7 @@ async function boot() {
   document.body.dataset.adapter=JSON.stringify(adapter)
   const quality=adapter.api==='WebGL2'||query.get('quality')==='safe'?'safe':query.get('quality')==='high'?'high':'balanced'
   const level=quality==='safe'?1:0
+  const budget=new RenderBudget(quality)
   const sim=new Simulation(frame)
   const {state:s,previous:a}=sim
   const scene=new Scene()
@@ -89,17 +92,18 @@ async function boot() {
   const socket=boat.root.getObjectByName(partName('HelmCamera',level))
   if(!socket) throw Error('S76 helm socket unavailable')
   const rig=new CameraRig(socket)
-  const manager=game=new ModeManager(sim)
-  const {trip}=manager
+  const manager=game=new ModeManager(sim,skies.find(v=>v===query.get('weather')))
+  const {trip,sky}=manager
   const marker=new Marker(scene,frame,trip)
   const hud=new Instruments(trip,frame,rig)
   renderer.shadowMap.enabled=quality!=='safe'
-  const key=daylight(scene)
+  const lights=daylight(scene)
   const wake=new WakeTrail(quality)
   const spray=new Spray(quality)
-  const land=new IslandView(scene,frame,quality,atlas)
   const depth=depthAtlas()
-  const ocean=makeOcean(scene,frame,quality,boat.root,wake,depth)
+  const ocean=makeOcean(scene,frame,quality,boat.root,wake,depth,sky)
+  const land=new IslandView(scene,frame,quality,atlas,ocean.skyColor)
+  const rain=new Rain(scene,quality)
   window.addEventListener('pagehide',e=>{
     if(e.persisted) return
     stopped=true
@@ -108,11 +112,12 @@ async function boot() {
     manager.buoys.clear()
     sim.dispose()
     land.dispose()
+    rain.dispose()
     depth.dispose()
   },{once:true})
   land.update(s.position.x,s.position.z,0)
   while(land.pending.size) land.update(s.position.x,s.position.z,0)
-  const particles=new SprayView(scene,spray,ocean.details)
+  const particles=new SprayView(scene,spray,ocean.details,sky)
   const timer=benchmark&&query.has('effects')?new GPUTimer(renderer):null
   let timerPending=false,draw=0,gpuTotal=0,gpuSamples=0,gpuPeak=0
   function recordGpu(sample:{delta:number}|null) {
@@ -127,7 +132,7 @@ async function boot() {
   scene.add(boat.root)
   const resize=()=>{
     if(stopped || !innerWidth || !innerHeight) return
-    const scale=budgets[quality].scale*Math.min(devicePixelRatio,1920/innerWidth,1080/innerHeight)
+    const scale=budget.scale*Math.min(devicePixelRatio,1920/innerWidth,1080/innerHeight)
     renderer.setSize(Math.round(innerWidth*scale),Math.round(innerHeight*scale),false)
     camera.aspect=innerWidth/innerHeight
     camera.updateProjectionMatrix()
@@ -136,7 +141,15 @@ async function boot() {
   window.addEventListener('resize',resize)
   document.addEventListener('fullscreenchange',resize)
   let last=0,cpu=0,count=0
+  const weather=el('weather')
+  function weatherLabel() {
+    weather.hidden=trip.mode!=='free'
+    weather.dataset.sky=sky.preset
+    el('weatherName').textContent=skyNames[sky.preset]
+    weather.setAttribute('aria-label',skyNames[sky.preset]+'. Cycle weather (T)')
+  }
   function reset() {
+    weatherLabel()
     wake.reset()
     spray.reset()
     clock.reset()
@@ -147,9 +160,17 @@ async function boot() {
     last=0
   }
   const menu=new Menu(helm,manager,rig,hud,cue,reset)
+  weather.onclick=()=>{
+    if(trip.mode!=='free' || menu.paused) return
+    manager.setWeather(skies[(skies.indexOf(sky.preset)+1)%skies.length]!)
+    weatherLabel()
+    hud.draw(s,performance.now(),true)
+    canvas.focus()
+  }
   el('sea').onclick=()=>{
     if(trip.mode!=='free' || menu.paused) return
-    field.transition(options[(options.indexOf(field.sea)+1)%options.length]!)
+    manager.setSea(field.sea==='storm'?'calm':options[(options.indexOf(field.sea)+1)%options.length]!)
+    weatherLabel()
     hud.draw(s,performance.now(),true)
     canvas.focus()
   }
@@ -171,7 +192,7 @@ async function boot() {
   function render(now:number) {
     if(stopped) return
     try { drawFrame(now) }
-    catch { fail('The frame could not be rendered.') }
+    catch(error) { console.error(error);fail('The frame could not be rendered.') }
   }
   let titleView=false
   const stalls:number[][]=[]
@@ -182,6 +203,7 @@ async function boot() {
     last=now
     menu.skipDelta=false
     if(manager.phase==='Playing') {
+      if(budget.observe(dt)) resize()
       hud.frames.push(dt*1000)
       const t=performance.now()
       const steps=clock.advance(dt,tick)
@@ -194,8 +216,14 @@ async function boot() {
     boat.root.position.lerpVectors(a.position,s.position,u)
     boat.root.quaternion.slerpQuaternions(a.rotation,s.rotation,u)
     boat.levels[level]!.drive(mix(a.rudder,s.rudder,u),mix(a.trim,s.trim,u),mix(a.propeller,s.propeller,u))
-    key.target.position.copy(boat.root.position)
-    key.position.copy(boat.root.position).addScaledVector(sun,9)
+    lights.key.target.position.copy(boat.root.position)
+    lights.update(sky)
+    renderer.toneMappingExposure=sky.exposure
+    if(scene.fog instanceof Fog) {
+      scene.fog.color.copy(sky.horizon)
+      scene.fog.far=sky.visibility
+      scene.fog.near=50-42*sky.storm
+    }
     if(manager.phase==='Menu') {
       // Frame the actual S76 at rest beside the selector. No gameplay ticks.
       titleView=true
@@ -225,6 +253,7 @@ async function boot() {
     const t3=benchmark?performance.now():0
     wake.paint(time,boat.root.position.x,boat.root.position.z)
     particles.draw(camera,time,rig.reduced)
+    rain.draw(sky,time,budget.rain)
     marker.update(trip,time,camera.position)
     ocean.update(camera,time,mix(a.gain,s.gain,u),mix(a.breaking,s.breaking,u))
     const measure=timer && !timerPending && draw++%15===0
@@ -251,13 +280,17 @@ async function boot() {
         render.drawCalls+' draws   '+render.triangles.toLocaleString()+' triangles',
         (memory.total/1048576).toFixed(1)+' MiB tracked   '+memory.textures+' textures',
         land.chunks.active.size+' cells   '+land.sites.size+' islands',
-        particles.visible+' sprites   '+clock.dropped+' dropped steps',
+        particles.visible+' spray   '+rain.count+' rain   '+clock.dropped+' dropped steps',
       ].join('\n')
     }
     if(benchmark && performance.now()-t0>60 && stalls.length<20)
       stalls.push([s.tick,t1-t0,t2-t1,t3-t2,t4-t3,t5-t4,performance.now()-t5])
     if(benchmark) document.body.dataset.profile=JSON.stringify({
       stalls,
+      weather:sky.preset,storm:sky.storm,dusk:sky.dusk,flash:sky.glow(time),exposure:sky.exposure,
+      sun:sky.sun.toArray(),shadow:lights.key.position.clone().sub(lights.key.target.position).normalize().toArray(),
+      gain:field.gain,breaking:field.breaking,
+      rain:rain.count,scale:budget.scale,quality,level,
       chunks:land.chunks.active.size,loaded:land.chunks.loads,released:land.chunks.releases,
       islands:land.sites.size,pending:land.pending.size,colliders:sim.world.colliders.len(),
       triangles:renderer.info.render.triangles,

@@ -3,50 +3,31 @@ import {
   Vector3, type Node, type Object3D, type PerspectiveCamera, type Scene,
 } from 'three/webgpu'
 import {
-  abs, atan, cameraPosition, color, dot, exp, float, length, mix, normalize, sin,
-  positionWorld, reflect, smoothstep, sqrt, texture, uniform, varying, vec2, vec3,
+  abs, cameraPosition, color, dot, exp, float, length, mix, normalize, sin,
+  positionWorld, reflect, smoothstep, texture, uniform, varying, vec2, vec3,
 } from 'three/tsl'
 import { BreakingWave, type BreakerFrame } from './BreakingWave'
 import { breakerNode, clipmapPoint, distanceToCamera } from './breakerNode'
 import { OceanClipmap, type Quality } from './OceanClipmap'
-import { environment, ripples, sun } from './textures'
+import { ripples } from './textures'
+import { Atmosphere } from '../environment/Atmosphere'
+import { skyNodes } from '../environment/Sky'
 import { wakeSpan, type WakeTrail } from './WakeTrail'
 import { extent, region, samples, spacing } from '../world/WorldSeed'
 import type { Texture } from 'three/webgpu'
 
 export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
-  boat: boolean | Object3D = false, wake?: WakeTrail, shore?:Texture) {
+  boat: boolean | Object3D = false, wake?: WakeTrail, shore?:Texture, atmosphere=new Atmosphere()) {
   const reduced = quality === 'safe'
   const clipmap = new OceanClipmap(quality)
   const time = uniform(0), gain = uniform(1), strength = uniform(0)
   const offset = uniform(clipmap.origin)
-  const light = vec3(sun.x, sun.y, sun.z)
-  const probe = environment()
   const details = ripples()
-  function skyAt(ray: Node<'vec3'>) {
-    const uv = vec2(atan(ray.x, ray.z.negate()).div(2 * Math.PI).add(.5), sqrt(ray.y.max(0)))
-    return texture(probe, uv).level(float(0)).rgb
-  }
-
+  const air=skyNodes(atmosphere,details,time,reduced)
+  const {light,sunColor,dusk,storm}=air
   const skyMaterial = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false })
   skyMaterial.fog=false
-  const ray = normalize(positionWorld.sub(cameraPosition))
-  const sunCos = dot(ray, light).max(0)
-  const sunColor = vec3(1, .824, .55)
-  const halo = sunCos.pow(36).mul(.2).add(sunCos.pow(260).mul(.16)).add(sunCos.pow(2400).mul(.22))
-  // Detail the sky probe at display resolution with a low bank of cumulus.
-  const cloudUV = vec2(atan(ray.x, ray.z.negate()).mul(2 / Math.PI), ray.y.mul(1.16))
-  const billow = texture(details, cloudUV).level(float(0)).b
-  const wisps = texture(details, cloudUV.mul(4).add(billow.mul(.14))).level(float(0)).b
-  const wispsFine = texture(details, cloudUV.mul(14)).level(float(0)).b
-  const density = billow.add(wisps.sub(.5).mul(.36)).add(wispsFine.sub(.5).mul(.13))
-    .sub(ray.y.mul(1.24)).sub(smoothstep(.015, .065, ray.y).oneMinus().mul(.35))
-  const cover = smoothstep(.275, .406, density).mul(smoothstep(.025, .115, ray.y).mul(.55).add(.45))
-  const rim = smoothstep(.29, .47, density).oneMinus().mul(.45)
-  const cloudLight = ray.y.mul(2.9).add(wisps.mul(.36)).add(rim).add(sunCos.pow(6).mul(.25))
-  const cloud = mix(color(0x738ca7), color(0xfff8e8), cloudLight.clamp())
-  const skyBase = reduced ? skyAt(ray) : mix(skyAt(ray), cloud, cover.mul(.93))
-  skyMaterial.colorNode = skyBase.add(sunColor.mul(halo.add(smoothstep(.99989, .99996, sunCos).mul(4))))
+  skyMaterial.colorNode=air.sky
   const sky = new Mesh(new SphereGeometry(2600, 48, 24), skyMaterial)
   sky.renderOrder = 1
 
@@ -65,7 +46,7 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
   // Material coordinates stay well-defined even on the vertical part of the curl.
   const surface = varying(xz)
   const wind = vec2(.39, .92)
-  const drift = surface.sub(wind.mul(time.mul(1.6)))
+  const drift = surface.sub(wind.mul(time.add(air.gust.mul(.85)).mul(1.6)))
   const low = texture(details, drift.mul(vec2(.038, .065)))
   const cross = vec2(surface.x.mul(.86).add(surface.y.mul(.51)), surface.y.mul(.86).sub(surface.x.mul(.51)))
   const mid = texture(details, cross.mul(vec2(.12, .24)).sub(vec2(.05, .16).mul(time)).add(low.rg.mul(.022)))
@@ -79,15 +60,20 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
     const small = capillary.mul(.052).add(rolling.mul(.064)).mul(smoothstep(16, 85, range).oneMinus())
     slopes = slopes.add(fine.rg.sub(.5).mul(.26)).add(wind.mul(small))
   }
-  const chop = slopes.mul(gain.mul(.62).add(.45)).mul(smoothstep(75, 300, range).oneMinus())
+  const chop = slopes.mul(gain.mul(.62).add(.45).add(storm.mul(.22))).mul(smoothstep(75, 300, range).oneMinus())
   const normal = normalize(major.add(vec3(chop.x, 0, chop.y)))
   const R = reflect(view.negate(), normal)
-  const specAngle = dot(R, light).max(0)
-  const reflected = skyAt(vec3(R.x, abs(R.y), R.z)).mul(vec3(.78, .91, .99))
+  const specAngle = dot(R, light).clamp()
+  const reflected = air.reflection(R).mul(vec3(.83, .94, 1))
   const roughness = low.b.mul(.55).add(mid.b.mul(.35)).add(.1)
   const fresnel = dot(view, normal).clamp().oneMinus().pow(5).mul(.92).add(.025)
-  const sunGlint = specAngle.pow(roughness.mul(-810).add(1100)).mul(5.5)
-    .add(specAngle.pow(55).mul(.36))
+  // Broaden the glitter path in elevation at dusk while keeping its
+  // azimuth locked to the same direction as the boat shadow.
+  const width=roughness.mul(-810).add(1100).mul(dusk.mul(-.48).add(1))
+  const streak=dot(R.xz,light.xz).add(R.y.mul(light.y))
+    .add(R.y.sub(light.y).pow2().mul(.40)).clamp().pow(116)
+  const sunGlint = specAngle.pow(width).mul(dusk.mul(4).add(6.3))
+    .add(specAngle.pow(55).mul(.44)).add(streak.mul(dusk).mul(1.68))
   const h = positionWorld.y
   const backlight = dot(view.negate(), light).clamp().pow(3)
   // Grazing rays traverse more water. The lip thins at the fold and
@@ -102,7 +88,7 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
   const body = mix(color(0x011124), color(0x005875), facing.mul(.76))
     .add(vec3(.004, .65, .46).mul(scatter))
     .add(vec3(.003, .027, .04).mul(ridges.mul(ridges)))
-  const water = mix(body, reflected, fresnel.mul(.67).mul(wall.mul(-.7).add(1)))
+  const water = mix(body.mul(air.waterLight), reflected, fresnel.mul(dusk.mul(.25).add(.68)).mul(wall.mul(-.7).add(1)))
     .add(sunColor.mul(sunGlint).mul(fresnel.add(.18)).mul(wall.mul(-.8).add(1)))
     .add(vec3(.06,.26,.19).mul(lip).mul(backlight).mul(transmission))
 
@@ -120,12 +106,12 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
   const froth = foamNoise.b.mul(.45).add(lace.mul(.35)).add(mid.b.mul(.2)).sub(.5)
   const turbulent = smoothstep(.42, 1.21, wash.mul(.77).add(lip.mul(1.04)).add(froth.mul(4.1)))
     .mul(wash.add(lip).mul(2).clamp())
-  const foam = smoothstep(2.99, 5.18, aeration).pow(1.48).mul(smoothstep(1.2, 3.55, h))
+  const foam = smoothstep(2.99, 5.18, aeration.add(storm.mul(.98))).pow(1.48).mul(smoothstep(1.2, 3.55, h.add(storm.mul(.63))))
     .mul(wall.mul(-.93).add(1)).max(turbulent).mul(bubbles.mul(.65).add(.55))
-  const litFoam = mix(color(0x85c6ca), color(0xfffcf1), facing)
-  const fog = exp(range.mul(-.00052)).oneMinus().max(smoothstep(510, 1370, range))
-  const horizon = skyAt(vec3(view.x.negate(), .0001, view.z.negate()))
-  let shaded = mix(water, litFoam, foam)
+  const litFoam = mix(color(0x85c6ca), color(0xfffcf1), facing).mul(air.foamLight)
+  const fogRange=range.mul(storm.mul(1.78).add(dusk.mul(.17)).add(1))
+  const fog = exp(fogRange.mul(storm.mul(-.00079).sub(.00052))).oneMinus().max(smoothstep(510, 1370, fogRange))
+  let shaded = mix(water, litFoam, foam.clamp())
   if(shore) {
     // Sample depth on the final water triangles, including displacement.
     // Clamp to each tile's deep-water border so atlas neighbours never bleed.
@@ -138,7 +124,7 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
     const shallow=h.sub(bed)
     const shoal=smoothstep(0,10,shallow).oneMinus().mul(smoothstep(-14,-6,bed))
     const sunlit=mix(color(0x007d89),color(0x60d9bf),shoal)
-    const lagoon=sunlit.mul(facing.mul(.5).add(.48)).mul(froth.mul(.44).add(1))
+    const lagoon=sunlit.mul(air.waterLight).mul(facing.mul(.5).add(.48)).mul(froth.mul(.44).add(1))
     shaded=mix(shaded,lagoon,shoal.mul(.8).mul(fresnel.mul(.63).oneMinus()))
     const edge=shallow.add(froth.mul(5.4)).add(bubbles.sub(.5).mul(1.54)).add(low.b.sub(.5).mul(2.1))
     const washBand=smoothstep(.13,1.9,edge).oneMinus().mul(shoal)
@@ -163,10 +149,10 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
     const swirl=eddy.b.sub(.5).mul(1.23).add(strand.b.sub(.5).mul(1.52))
       .add(spray.b.sub(.5).mul(1.67)).add(spray.a.sub(.5).mul(.54))
     const lace=smoothstep(.31,.99,gas.add(swirl)).mul(smoothstep(.015,.43,gas))
-    const air=mix(color(0x075367),color(0x68c9c3),gas.add(swirl.mul(.8)).clamp())
+    const washColor=mix(color(0x075367),color(0x68c9c3),gas.add(swirl.mul(.8)).clamp()).mul(air.waterLight)
     const bright=mix(color(0x5693a6),color(0xfffef8),facing.add(.14).clamp())
     const froth=bright.mul(spray.a.mul(.61).add(strand.b.mul(.37)).add(.53))
-    shaded=mix(mix(shaded,air,gas.mul(.78)),froth,lace.mul(.95))
+    shaded=mix(mix(shaded,washColor,gas.mul(.78)),froth.mul(air.foamLight),lace.mul(.95))
   }
   const origin=uniform(new Vector3()), axisX=uniform(new Vector3(1,0,0))
   const axisY=uniform(new Vector3(0,1,0)), axisZ=uniform(new Vector3(0,0,1))
@@ -206,14 +192,27 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
     const near = typeof boat==='object' ? smoothstep(.56,1.48,abs(local.y)).oneMinus() : float(1)
     const contact=typeof boat==='object'? .43:.32
     shaded = mix(shaded,reflection,falloff.mul(.52).mul(near)).mul(shade.mul(-contact).mul(near).add(1))
+    if(!reduced && typeof boat==='object') {
+      // Trace a single ray toward the key through an ellipsoidal proxy
+      // of the topsides. Low sun stretches the shadow across the wake.
+      const radii=vec3(1.12,.71,3.38)
+      const p=local.sub(vec3(0,.35,-.64)).div(radii)
+      const d=vec3(dot(light,axisX),dot(light,axisY),dot(light,axisZ)).div(radii)
+      const along=dot(p,d).negate().div(dot(d,d)).max(0)
+      const gap=length(p.add(d.mul(along)))
+      const shadow=smoothstep(.67,along.mul(.033).add(1.19),gap).oneMinus()
+        .mul(smoothstep(8,18,along).oneMinus()).mul(storm.oneMinus())
+      shaded=shaded.mul(shadow.mul(-.46).add(1))
+    }
   }
-  material.colorNode = mix(shaded, horizon, fog)
+  material.colorNode = mix(shaded, air.horizon, fog).add(air.grain.mul(.002))
   const ocean = new Mesh(clipmap.rings, material)
   ocean.frustumCulled = false
   scene.add(new BreakingWave(clipmap.centre, material), ocean, sky)
   function update(camera: PerspectiveCamera, seconds: number, amplitude=frame.field.gain, breaking=frame.field.breaking) {
     sky.position.copy(camera.position)
     time.value = seconds
+    air.update(seconds)
     gain.value = amplitude
     strength.value = breaking
     if(typeof boat==='object') {
@@ -224,5 +223,5 @@ export function makeOcean(scene: Scene, frame: BreakerFrame, quality: Quality,
     }
     clipmap.follow(camera.position.x, camera.position.z)
   }
-  return { clipmap, update, details }
+  return { clipmap, update, details, skyColor:air.sky }
 }

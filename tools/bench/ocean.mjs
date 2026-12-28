@@ -32,7 +32,7 @@ async function check(page, browser) {
   console.log(browser.version(), gpu.featureStatus.webgpu, gpu.auxAttributes.glRenderer.replace(/\s*\(0x[0-9a-f]+\)/ig, ''))
   const parity = JSON.parse(await page.locator('body').getAttribute('data-parity'))
   console.log('Matched samples', parity)
-  assert.equal(parity.samples, 75)
+  assert.equal(parity.samples, 125)
   assert.equal(parity.foldedSamples, 84)
   assert.ok(parity.foldedError < .002)
   for (const key of ['heightError','normalError','velocityError']) assert.ok(parity[key] < .0005, key)

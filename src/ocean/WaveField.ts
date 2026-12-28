@@ -1,4 +1,4 @@
-export type Sea = 'calm' | 'swell' | 'big'
+export type Sea = 'calm' | 'swell' | 'big' | 'storm'
 export interface WaveParams {
   readonly amplitude: number
   readonly wavelength: number
@@ -10,7 +10,9 @@ export interface WaveParams {
 }
 
 export const seed = 0xb10e
-export const energy = { calm: 0.145, swell: 1, big: 1.14 }
+export const energy = { calm: 0.145, swell: 1, big: 1.14, storm: 1.32 }
+export const weatherSeconds=8
+const folds=(sea:Sea)=>Number(sea==='big' || sea==='storm')
 const tau = 2 * Math.PI
 
 // Direction from +Z, wavelength in metres, amplitude in metres, second harmonic.
@@ -31,9 +33,10 @@ export class WaveField {
   private fromGain = 0
   private fromBreak = 0
   private elapsed = 4
+  private duration = 4
   constructor(public sea: Sea = 'swell', state = seed) {
     this.gain = energy[sea]
-    this.breaking = Number(sea === 'big')
+    this.breaking = folds(sea)
     this.waves = spectrum.map(([degrees, wavelength, amplitude, sharpness], i) => {
       const angle = degrees * tau / 360
       const direction = [Math.sin(angle), Math.cos(angle)] as const
@@ -51,18 +54,19 @@ export class WaveField {
     if (sea === this.sea) return
     this.fromGain = this.gain
     this.fromBreak = this.breaking
+    this.duration=sea==='storm'||this.sea==='storm'?weatherSeconds:4
     this.sea = sea
     this.elapsed = 0
   }
 
   // Never alter frequency or phase on a sea change, including an interrupted fade.
   advanceSea(dt: number) {
-    if (this.elapsed >= 4) return
-    this.elapsed = Math.min(4, this.elapsed + dt)
-    const u = this.elapsed / 4
+    if (this.elapsed >= this.duration) return
+    this.elapsed = Math.min(this.duration, this.elapsed + dt)
+    const u = this.elapsed / this.duration
     const w = u * u * (3 - 2 * u)
     this.gain = this.fromGain * (1 - w) + energy[this.sea] * w
-    this.breaking = this.fromBreak * (1 - w) + Number(this.sea === 'big') * w
+    this.breaking = this.fromBreak * (1 - w) + folds(this.sea) * w
   }
 
   sample(x: number, z: number, t: number, out=waveSample()) {

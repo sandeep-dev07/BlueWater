@@ -10,7 +10,7 @@ import type { EventSounds } from './EventSounds'
 
 const input=(id:string)=>el(id) as HTMLInputElement
 const lessons={
-  free:'Explore at your own pace. Change the sea at the top right or press C to switch views.',
+  free:'Explore at your own pace. Press T for sunset or storm, and C to switch views.',
   wave:'Keep momentum for two minutes. Steer towards the shoulders, carve across steep faces and outrun the whitewater.',
   trial:'Pass between the orange buoys in order. Aim at the number and watch for the next pair in teal.',
 }
@@ -52,10 +52,13 @@ export class Menu {
     game.nextCourse=pref.nextCourse
     const reduced=input('reduced'), slider=input('sensitivity'), sounds=input('sounds')
     reduced.checked=pref.reduced
+    const flashes=input('reduceFlash')
+    flashes.checked=pref.reduceFlash
     sounds.checked=pref.sounds
     slider.value=String(pref.speed)
     const apply=()=>{
       rig.reduced=pref.reduced=reduced.checked
+      game.sky.reduceFlash=pref.reduceFlash=flashes.checked
       pref.sounds=sounds.checked
       pref.speed=slider.valueAsNumber
       rig.sensitivity=pref.speed/100
@@ -63,7 +66,7 @@ export class Menu {
       persist(pref)
     }
     apply()
-    for(const option of [slider,sounds,reduced]) option.oninput=apply
+    for(const option of [slider,sounds,reduced,flashes]) option.oninput=apply
     this.launch.oncancel=e=>e.preventDefault()
     const choices=Array.from(this.launch.querySelectorAll<HTMLButtonElement>('[data-mode]'))
     choices.forEach((button,i)=>{
@@ -120,6 +123,7 @@ export class Menu {
       if(this.paused) return
       activate()
       if(e.code==='KeyC') this.setView()
+      if(e.code==='KeyT' && this.trip.mode==='free') el('weather').click()
       if(e.code==='KeyM' && this.trip.mode==='free') el('gps').click()
       if(e.code==='KeyH') {
         document.body.classList.toggle('clean')

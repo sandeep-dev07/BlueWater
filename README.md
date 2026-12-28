@@ -19,6 +19,12 @@ pnpm dev
 
 **Free Ride** starts immediately. Pick a heading, explore, reverse, or change the sea whenever you want.
 
+### Weather in Free Ride
+
+Press **T** or click the sky icon to cycle [Daylight](http://localhost:5173/?ride&sea=calm), [Sunset](http://localhost:5173/?ride&sea=calm&weather=sunset) and [Storm](http://localhost:5173/?ride&weather=storm). Each change takes eight seconds of game time. Sunset keeps the current sea. Storm builds a heavier, steeper sea with breaking crests, rain and windblown spray. Press **T** again to return to daylight and your previous sea, or use the sea button during a storm to return to Calm.
+
+**Esc → Settings → Reduce flashes** disables the distant cloud glow. The preference stays in this browser. The two timed events keep daylight and their original sea states.
+
 ### Explore the islands
 
 Start in [Calm](http://localhost:5173/?ride&sea=calm) for a clear view of the coastline. Press **M** or click the name above the compass to cycle destinations. Follow the gold arrow relative to the bow. The numeric range points to a specific landmark, and the chart zooms in automatically.
@@ -47,6 +53,7 @@ Start with Calm to learn the handling. Hold W to accelerate. In Big Wave, reset 
 | Esc | Pause, resume or go back from Settings |
 | H | Toggle the display |
 | M | Cycle the Free Ride destination |
+| T | Cycle Daylight, Sunset and Storm in Free Ride |
 | P | Toggle frame timing and rendering statistics |
 | F | Enter or exit fullscreen |
 
@@ -101,6 +108,8 @@ Run these commands from a second terminal with the development server active. Th
 | `pnpm world:check --headless` | Capture six island views, test streaming and drive to the coast on hardware WebGPU without a visible window. Add `--draft` to leave the saved test fixtures untouched. |
 | `pnpm world:check --fallback` | Check the same scenery and physical approach using WebGL2 Safe. |
 | `pnpm world:atlas` | Regenerate the original compressed island material atlas locally. |
+| `pnpm weather:check` | Verify CPU and GPU wave parity, paused transitions, saved flash settings and adaptive quality. Capture five views. Add `--draft` to keep captures under test-results. |
+| `pnpm weather:check --live` | Drive 95 seconds in headless Chrome through nine weather changes. Add `--fallback` for a 36-second WebGL2 run. |
 | `pnpm camera:check --fallback` | Check all fixed views on WebGL2, saving images under test-results. |
 | `pnpm camera:check --touch --draft` | Exercise two simultaneous inputs in a touch-emulated Chrome viewport. |
 | `pnpm wake:check` | Measure 30 seconds of Big Wave at Balanced with GPU timestamps when supported. |
