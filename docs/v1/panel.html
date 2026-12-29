@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLUEWATER • S76 on the open sea</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#061d29;color:#f1f9f7;font:16px "Segoe UI",Arial,sans-serif}
+main{max-width:2080px;margin:auto;padding:2.2vw 3vw 1.5vw}
+header,footer,.logo,figcaption,.actions{display:flex;align-items:center}
+header,footer,figcaption{justify-content:space-between}
+header{border-bottom:1px solid #41626a;padding-bottom:1.2vw;margin-bottom:1.45vw}
+.logo{gap:1vw}
+svg{width:4vw;fill:#80f3da}
+h1{font:italic 900 clamp(25px,3.5vw,80px)/1 "Arial Black",Arial,sans-serif;letter-spacing:-.06em;margin:0}
+h1 span{color:#a0f5e3}
+header p,footer,figcaption b,.actions{font:600 clamp(12px,.88vw,21px)/1.45 "Segoe UI",sans-serif;letter-spacing:.13em;text-transform:uppercase}
+header p{color:#b8d5d7;margin:0 0 0 .55vw;border-left:1px solid #47626d;padding-left:1.5vw}
+a{color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid #9bf4dd;outline-offset:3px}
+.actions{color:#93f6dc;gap:1.6vw}
+.actions a:last-child{background:#93f6dc;color:#002f34;border-radius:99px;padding:.64em 1.3em}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1vw 1.2vw}
+figure{margin:0;display:grid;grid-template-rows:1fr auto;min-width:0}
+figure:first-child{grid-column:span 2;grid-row:span 2}
+figure>a{display:block;position:relative;aspect-ratio:16/9}
+figure:first-child>a{aspect-ratio:auto}
+img{display:block;position:absolute;width:100%;height:100%;object-fit:cover}
+figcaption{font:bold clamp(15px,1.2vw,28px)/1.15 "Segoe UI",sans-serif;padding-top:.47em}
+figcaption span{display:flex;align-items:baseline;gap:.6em}
+figcaption em{color:#71ead2;font:600 .73em Consolas,monospace;letter-spacing:.04em}
+figcaption b{color:#9dbcc4;font-size:.64em}
+figure:first-child figcaption{font-size:clamp(20px,1.64vw,34px)}
+footer{color:#98b5be;font-size:clamp(11px,.76vw,17px);margin-top:1.4vw;border-top:1px solid #41626a;padding-top:1vw}
+footer nav{display:flex;gap:1.5em;color:#b6e3df}
+a:hover{text-decoration:underline}
+@media(max-width:760px){main{padding:22px 14px}header,footer{align-items:start;gap:16px;flex-direction:column;padding-bottom:16px}svg{width:34px}.grid{grid-template-columns:1fr;gap:16px}figure:first-child{grid-column:span 1;grid-row:span 1}figure:first-child>a{aspect-ratio:16/9}header{margin-bottom:14px}footer{margin-top:20px;padding-top:16px}.actions{gap:20px}footer nav{flex-wrap:wrap}}
+</style>
+<main>
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 40 28" aria-hidden="true"><path d="M1 18 39 1 28 19 21 16 39 1 17 14Z M4 22 28 19 21 25 9 25Z"/></svg>
+    <h1>BLUE<span>WATER</span></h1><p>S76<br>Local v1.0</p>
+  </div>
+  <nav class="actions"><a href="gate.jpg">Time Trial ↗</a><a href="../phase-13/H-storm.jpg">Storm ↗</a><a href="gameplay.mp4">▶ &nbsp; Watch the ride &nbsp; 18 s</a></nav>
+</header>
+<section class="grid" aria-label="Runtime captures">
+  <figure><a href="../phase-13/B-wall.jpg"><img alt="A green breaking lip curls beside the S76" src="../phase-13/B-wall.jpg"></a><figcaption><span><em>01</em>Along the breaking wall</span><b>Free Ride &nbsp; / &nbsp; Chase</b></figcaption></figure>
+  <figure><a href="../phase-13/D-flight.jpg"><img alt="Keel and propeller clear of the crest" src="../phase-13/D-flight.jpg"></a><figcaption><span><em>02</em>Over the lip</span><b>Drone</b></figcaption></figure>
+  <figure><a href="../phase-13/E-impact.jpg"><img alt="White spray on both sides of the hull" src="../phase-13/E-impact.jpg"></a><figcaption><span><em>03</em>Touchdown</span><b>Chase</b></figcaption></figure>
+  <figure><a href="../phase-13/G-helm.jpg"><img alt="Swell ahead through the helm windshield" src="../phase-13/G-helm.jpg"></a><figcaption><span><em>04</em>From the helm</span><b>Cockpit</b></figcaption></figure>
+  <figure><a href="challenge.jpg"><img alt="Live score, HUD and chart during a challenge run" src="challenge.jpg"></a><figcaption><span><em>05</em>Big Wave Challenge</span><b>Live HUD</b></figcaption></figure>
+  <figure><a href="../phase-13/H-sunset.jpg"><img alt="Trailing wake in amber light" src="../phase-13/H-sunset.jpg"></a><figcaption><span><em>06</em>Last light</span><b>Sunset</b></figcaption></figure>
+</section>
+<footer><span>In-game captures &nbsp; / &nbsp; NVIDIA RTX 3050 A Laptop &nbsp; / &nbsp; WebGPU</span><nav><a href="../phase-13/C-carve.jpg">Carve ↗</a><a href="../phase-13/F-wide.jpg">Wide view ↗</a><a href="../phase-13/ride.mp4">30 s replay ↗</a></nav></footer>
+</main>
+</html>

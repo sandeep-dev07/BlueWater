@@ -1,3 +1,9 @@
+# BLUEWATER v1.0.0 — Local release
+
+[Start and controls](../README.md) · [Audit](v1/README.md) · [Screenshot panel](v1/panel.html) · [Live game with sound](v1/gameplay.mp4) · [Credits](../public/NOTICES.txt)
+
+The v1 ZIP contains the full local source, static build and Windows loopback launcher. Press **N** to cycle Free Ride destinations and **M** to mute. The earlier notes below preserve historical commands and measurements. Use the v1 instructions for the current launch address and controls.
+
 # Phase 13 — Breaking-wave review
 
 [Review and A–H captures](phase-13/README.md) · [30-second gameplay and audio](phase-13/ride.mp4) · [Measurements](phase-13/metrics.csv) · [Ten-minute soak](phase-13/soak.json)

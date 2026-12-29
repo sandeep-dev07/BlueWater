@@ -1,0 +1,26 @@
+BLUEWATER v1.0.0 | Local edition
+
+Original BLUEWATER content
+The S76 geometry, materials, terrain, navigation marks, procedural water, sky,
+HUD artwork and generated sound effects were created for this project. The
+screenshots and gameplay recordings show local builds. Windows system fonts
+are used where available. No font files, recorded music or external game art
+are included. The original project and its assets are provided for local use.
+No publishing rights are granted here.
+
+References
+Leo's public big-wave demonstration was a visual reference. Wave Ride by
+StarKnightt was a technical reference. No artwork, footage, music or code
+from those projects is distributed with this release.
+
+Runtime and generated code
+Three.js 0.188.0, including TSL and example modules, MIT, licenses/three.txt
+Rapier 3D compatibility build 0.21.0 by Dimforge, Apache 2.0, licenses/rapier.txt
+Vite 8.4.6, including the module preload helper, MIT, licenses/vite.txt
+Rolldown 1.6.0, generated module helpers, MIT, licenses/rolldown.txt
+
+The files above contain the upstream terms and attribution. The build bundles
+and minifies JavaScript and includes the Rapier WebAssembly module. The
+dependency sources are unmodified. The Windows launcher uses the installed
+.NET Framework. Developer tools are pinned separately in the source package.
+See the source asset manifests in assets/boat and assets/environment.

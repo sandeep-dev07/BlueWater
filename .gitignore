@@ -1,5 +1,8 @@
 node_modules/
 dist/
+/release/
+/BLUEWATER.exe
+/BLUEWATER-v1.exe
 .pnpm-store/
 .vite/
 tmp/

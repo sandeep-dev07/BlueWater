@@ -1,0 +1,48 @@
+{
+  "browser": "159.0.8154.113",
+  "adapter": {
+    "api": "WebGPU",
+    "name": "nvidia lovelace",
+    "acceleration": "Hardware",
+    "webgpu": "Active"
+  },
+  "model": "NVIDIA GeForce RTX 3050 A Laptop GPU",
+  "secure": true,
+  "drive": {
+    "knots": 18.455020548200064,
+    "rpm": 4883.177372709707,
+    "steer": 0.35000000000000003,
+    "wake": 48
+  },
+  "reverse": -1.064513700588488,
+  "challenge": {
+    "score": 502,
+    "launches": 2,
+    "landings": 2
+  },
+  "passed": 1,
+  "offlinePlay": true,
+  "trim": 3.8239000000059606,
+  "recording": {
+    "seconds": 18.217266666666667,
+    "quality": "balanced",
+    "peak": 0.7215793132781982,
+    "landings": 7,
+    "landingSounds": 6,
+    "rate": 48000
+  },
+  "requests": [
+    "/",
+    "/assets/Ocean-OSLODgZM.js",
+    "/assets/S76-BFqPMMUu.glb",
+    "/assets/S76-D-vr97of.js",
+    "/assets/diagnostic-CLLT-LOW.js",
+    "/assets/grain-BmfK2OzF.webp",
+    "/assets/index-BGilA7Ao.js",
+    "/assets/modulepreload-polyfill-BnyTyFZV.js",
+    "/assets/ride-CunDb86K.css",
+    "/assets/ride-DC6J1U_R.js"
+  ],
+  "external": [],
+  "failures": []
+}

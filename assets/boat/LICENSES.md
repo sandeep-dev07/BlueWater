@@ -8,4 +8,4 @@
 
 The model contains no imported meshes, fonts, logos, external textures, or linked files. The S76 lettering uses original geometry. Paint, rubber, tinted glass, metal, teak and upholstery are glTF metallic-roughness materials. The mesh stores local occlusion in vertex colours. No image maps or KTX2 conversion are necessary.
 
-The browser viewer uses the project's existing Three.js package, including its loader and controls, under the [Three.js MIT license](../../node_modules/three/LICENSE). The package is separate from the GLB. No third-party runtime code is embedded in the model.
+The browser viewer uses the project's existing Three.js package, including its loader and controls, under the [Three.js MIT license](../../public/licenses/three.txt). The package is separate from the GLB. No third-party runtime code is embedded in the model.
